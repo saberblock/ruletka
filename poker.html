@@ -82,6 +82,22 @@ input[type=range]{accent-color:var(--brass);width:100%}
 .faces{display:flex;gap:4px;min-height:32px;flex-wrap:wrap}
 .faces .ava{width:30px;height:30px;font-size:17px}
 .tcard .btn{align-self:flex-start}
+.tcard.tour{background:radial-gradient(130% 90% at 50% 0%,#3a2a12 0%,#24190c 55%,#150f07 100%);border-color:#5a3d1c}
+.tcard.tour.finished,.tcard.tour.cancelled{opacity:.72}
+.tlabel{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+h2.sect{font-family:var(--font-display);font-weight:600;font-size:16px;margin:10px 0 -2px}
+.tnew-card{border:2px dashed var(--line);border-radius:20px;background:transparent;color:var(--ink);padding:18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;cursor:pointer;min-height:150px;text-align:left}
+.tnew-card b{font-family:var(--font-display);font-size:17px;color:var(--brass)}
+.tnew-card span{color:var(--dim);font-size:13px}
+.tnew-card:hover{border-color:var(--brass)}
+.tform{display:flex;flex-direction:column;gap:10px}
+.tform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim);font-weight:700}
+.tform input{width:100%;color:var(--ink)}
+.tform input[type=datetime-local]{background:#0f0c09;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color-scheme:dark}
+.tform .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tform label.chk{flex-direction:row;align-items:center;gap:8px}
+.tform label.chk input{width:18px;height:18px;accent-color:var(--brass)}
+dialog{max-height:calc(100vh - 32px);overflow:auto}
 
 /* Аватар */
 .ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:#2c241b;overflow:hidden;flex:none;line-height:1}
@@ -287,8 +303,23 @@ const ADMIN_EMAIL = "1royalcats@gmail.com";
 const TABLES = [
   { id: "budka",  name: "Будка",  type: "cash", sb: 10, bb: 20,  minBuy: 400,  maxBuy: 4000,  note: "Для разогрева" },
   { id: "konura", name: "Конура", type: "cash", sb: 50, bb: 100, minBuy: 2000, maxBuy: 20000, note: "Для хайроллеров" },
-  { id: "turnir", name: "Турнир", type: "tourney", note: "Все с 10 000, побеждает последний" },
 ];
+const TID_RE = /^t_[a-z0-9]{4,16}$/;
+const LATE_CANCEL_MS = 15 * 60000;
+// стол по id: обычный из списка или турнир, который создал админ
+function tableById(id) {
+  const c = TABLES.find((x) => x.id === id);
+  if (c) return c;
+  if (!TID_RE.test(id || "")) return null;
+  const meta = S.tlist[id] || {}, p = S.pubs[id];
+  return { id, type: "tourney", name: (p && p.tourney && p.tourney.name) || meta.name || "Турнир" };
+}
+const fmtWhen = (ms) => {
+  if (!ms) return "";
+  const d = new Date(ms), pad = (n) => String(n).padStart(2, "0");
+  const days = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+  return `${days[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)} в ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 const AVATARS = ["🐶","🐕","🦮","🐩","🐺","🦊","🐱","🐯","🦁","🐻","🐼","🐨","🐵","🐸","🐷","🐮","🐴","🦄","🐔","🦉","🐙","🦈","🐲","👽","🤖","💀","🎩","🃏"];
 const HAND_NAMES = ["Старшая карта","Пара","Две пары","Сет","Стрит","Флеш","Фулл-хаус","Каре","Стрит-флеш","Роял-флеш"];
 const TURN_MS = 30000;
@@ -309,7 +340,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 
 /* ───────── Состояние ───────── */
 const S = {
-  user: null, isAdmin: false, me: null, users: {}, worker: "", configLoaded: false,
+  user: null, isAdmin: false, me: null, users: {}, worker: "", configLoaded: false, tlist: {}, lobbyTicks: {},
   pubs: {}, hand: null, view: "lobby", table: null, offset: 0, busy: false,
   stations: DEFAULT_STATIONS.slice(), lastTurnKey: "", lastTickKey: "", tickAt: 0,
 };
@@ -331,7 +362,16 @@ function initFirebase() {
   firebase.initializeApp(FIREBASE_CONFIG);
   auth = firebase.auth(); db = firebase.database();
   db.ref(".info/serverTimeOffset").on("value", (s) => { S.offset = s.val() || 0; });
-  listen("config", "poker/config", (v) => { S.worker = (v && v.worker) || ""; S.configLoaded = true; ensureMe(); render(); });
+  listen("config", "poker/config", (v) => {
+    S.worker = (v && v.worker) || ""; S.configLoaded = true;
+    const tl = (v && v.tourneys) || {};
+    // подписки на столы турниров: новые — слушаем, удалённые — отключаем
+    for (const id of Object.keys(S.tlist)) if (!tl[id]) { listen("pub-" + id, null); delete S.pubs[id]; }
+    for (const id of Object.keys(tl)) if (!S.tlist[id] && TID_RE.test(id)) listen("pub-" + id, `poker/tables/${id}/pub`, (pv) => { S.pubs[id] = normPub(pv, { id, type: "tourney", name: tl[id].name }); onPubChange(id); });
+    S.tlist = tl;
+    if (S.view === "table" && S.table && TID_RE.test(S.table) && !tl[S.table]) { go("lobby"); toast("Этот турнир убрали из списка"); return; }
+    ensureMe(); render();
+  });
   listen("radio", "poker/radio", (v) => {
     const extra = (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean).map((s) => ({ title: s.title, vids: [s.vid] }));
     S.stations = extra.length ? extra.concat(DEFAULT_STATIONS) : DEFAULT_STATIONS.slice();
@@ -377,7 +417,11 @@ function normPub(v, t) {
   p.seats = seats;
   p.board = toArr(p.board); p.log = toArr(p.log); p.results = toArr(p.results).map((r) => ({ ...r, cards: toArr(r.cards) }));
   p.hand = p.hand || null;
-  if (p.type === "tourney") { p.tourney = p.tourney || { status: "waiting", level: 0, handsAtLevel: 0, busted: [] }; p.tourney.busted = toArr(p.tourney.busted); }
+  if (p.type === "tourney") {
+    p.tourney = { status: "waiting", level: 0, handsAtLevel: 0, buyIn: 0, pool: 0, prize: 0, stack: 10000, hpl: 8, startAt: 0, name: t.name, ...(p.tourney || {}) };
+    p.tourney.busted = toArr(p.tourney.busted);
+    p.tourney.players = p.tourney.players || {};
+  }
   return p;
 }
 
@@ -411,7 +455,7 @@ function go(view, table) {
 $("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) go(b.dataset.view); });
 function fromHash() {
   const h = location.hash.replace(/^#/, "");
-  if (h.startsWith("table/") && TABLES.some((t) => t.id === h.slice(6))) { S.view = "table"; S.table = h.slice(6); }
+  if (h.startsWith("table/") && (TABLES.some((t) => t.id === h.slice(6)) || TID_RE.test(h.slice(6)))) { S.view = "table"; S.table = h.slice(6); }
   else if (["lobby", "profile", "top", "bank"].includes(h)) S.view = h;
 }
 window.addEventListener("hashchange", () => { fromHash(); subscribeHand(); render(); });
@@ -476,24 +520,85 @@ function tableStatus(p, t) {
     const st = p.tourney.status;
     if (st === "running") return { text: `Идёт · уровень ${p.tourney.level + 1} · ${p.sb}/${p.bb}`, live: true };
     if (st === "finished") return { text: p.tourney.winner ? `Победил ${p.tourney.winner.name}` : "Завершён", live: false };
-    return { text: seated ? `Регистрация · ${seated} записались` : "Регистрация открыта", live: false };
+    if (st === "cancelled") return { text: "Отменён", live: false };
+    return { text: seated ? `Запись · ${seated} записались` : "Запись открыта", live: false };
   }
   if (["preflop", "flop", "turn", "river", "showdown"].includes(p.stage)) return { text: `Идёт раздача №${p.handNo}`, live: true };
   return { text: seated ? "Ждём второго игрока" : "Стол пуст", live: false };
 }
+function tourneyList() {
+  const order = { running: 0, waiting: 1, finished: 2, cancelled: 3 };
+  return Object.keys(S.tlist).map((id) => tableById(id)).filter(Boolean).map((t) => ({ t, p: S.pubs[t.id] }))
+    .filter((x) => x.p && !x.p.empty)
+    .sort((a, b) => (order[a.p.tourney.status] - order[b.p.tourney.status]) || ((a.p.tourney.startAt || 9e15) - (b.p.tourney.startAt || 9e15)) || ((b.p.tourney.createdAt || 0) - (a.p.tourney.createdAt || 0)));
+}
+function tCard(t, p) {
+  const tr = p.tourney, st = tableStatus(p, t), seated = p.seats.filter(Boolean);
+  const pool = tr.status === "finished" ? tr.prize : tr.pool;
+  const pills = [
+    tr.buyIn ? `Взнос ${fmt(tr.buyIn)}` : "Без взноса",
+    pool ? `🏆 Фонд ${fmt(pool)}` : "",
+    tr.startAt && tr.status === "waiting" ? `Старт ${fmtWhen(tr.startAt)}` : "",
+    `Стек ${fmt(tr.stack)}`,
+    `Блайнды ${fmt(tr.sb0 || p.sb)}/${fmt(tr.bb0 || p.bb)} ↑ каждые ${tr.hpl || 8} раздач`,
+  ].filter(Boolean);
+  const faces = tr.status === "finished" && tr.winner ? `<span class="small" style="color:#ffe3a1">🏆 ${esc(tr.winner.name)}${tr.prize ? " +" + fmt(tr.prize) : ""}</span>`
+    : seated.map((s) => avaHtml(s)).join("") || `<span class="small" style="color:#cfe6da">${tr.status === "waiting" ? "Пока никто не записался" : "—"}</span>`;
+  return `<article class="tcard tour ${tr.status}"><div class="tlabel">Турнир</div><h3>${esc(t.name)}</h3>
+    <div class="meta">${pills.map((x) => `<span class="pill">${esc(x)}</span>`).join("")}<span class="pill ${st.live ? "live" : ""}">${esc(st.text)}</span></div>
+    <div class="faces">${faces}</div>
+    <button class="btn gold" type="button" data-open="${t.id}">${tr.status === "waiting" ? "Записаться" : "Открыть стол"}</button></article>`;
+}
 function renderLobby() {
-  $("main").innerHTML = `<div class="lobby">${TABLES.map((t) => {
+  const cash = TABLES.map((t) => {
     const p = S.pubs[t.id] || normPub(null, t);
     const st = tableStatus(p, t);
     const seated = p.seats.filter(Boolean);
-    const blinds = t.type === "cash" ? `Блайнды ${t.sb}/${t.bb}` : "Старт 10 000 · блайнды растут";
-    const buy = t.type === "cash" ? `Вход ${fmt(t.minBuy)}–${fmt(t.maxBuy)}` : "Бесплатно, фишки турнирные";
     return `<article class="tcard"><h3>${esc(t.name)}</h3><div class="muted small" style="color:#cfe6da">${esc(t.note)}</div>
-      <div class="meta"><span class="pill">${blinds}</span><span class="pill">${buy}</span><span class="pill">${seated.length}/9</span><span class="pill ${st.live ? "live" : ""}">${esc(st.text)}</span></div>
+      <div class="meta"><span class="pill">Блайнды ${t.sb}/${t.bb}</span><span class="pill">Вход ${fmt(t.minBuy)}–${fmt(t.maxBuy)}</span><span class="pill">${seated.length}/9</span><span class="pill ${st.live ? "live" : ""}">${esc(st.text)}</span></div>
       <div class="faces">${seated.map((s) => avaHtml(s)).join("") || '<span class="small" style="color:#cfe6da">Никого — садись первым</span>'}</div>
       <button class="btn gold" type="button" data-open="${t.id}">Открыть стол</button></article>`;
-  }).join("")}</div>`;
+  }).join("");
+  const tours = tourneyList();
+  const tHtml = tours.map(({ t, p }) => tCard(t, p)).join("");
+  const create = S.isAdmin ? `<button class="tnew-card" type="button" id="tCreate"><b>＋ Создать турнир</b><span>Название, взнос, стек, блайнды и время старта</span></button>` : "";
+  $("main").innerHTML = `<div class="lobby">${cash}</div>
+    <h2 class="sect">Турниры</h2>
+    <div class="lobby">${tHtml}${create}${!tHtml && !create ? `<div class="box muted">Турниров пока нет. Их создаёт Саша.</div>` : ""}</div>`;
   $("main").querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => go("table", b.dataset.open)));
+  if ($("tCreate")) $("tCreate").onclick = createTourneyDialog;
+  // турнир, у которого настало время старта, запускаем, даже если все сидят в лобби
+  for (const { t, p } of tours) {
+    const tr = p.tourney;
+    if (tr.status === "waiting" && tr.startAt && now() >= tr.startAt && S.worker && Date.now() - (S.lobbyTicks[t.id] || 0) > 30000) {
+      S.lobbyTicks[t.id] = Date.now();
+      api("tick", { table: t.id }).catch(() => {});
+    }
+  }
+}
+function createTourneyDialog() {
+  const d = new Date(Date.now() + 864e5); d.setHours(21, 0, 0, 0);
+  const pad = (n) => String(n).padStart(2, "0");
+  const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T21:00`;
+  dialog(`<h3>Новый турнир</h3>
+    <div class="tform">
+      <label>Название<input type="text" id="tfName" maxlength="40" value="Воскресный турнир"></label>
+      <label>Взнос с баланса<input type="number" id="tfBuy" min="0" step="100" value="5000" inputmode="numeric"></label>
+      <label>Стартовый стек<input type="number" id="tfStack" min="100" step="100" value="10000" inputmode="numeric"></label>
+      <div class="two"><label>Малый блайнд<input type="number" id="tfSb" min="1" value="25" inputmode="numeric"></label>
+      <label>Большой<input type="number" id="tfBb" min="2" value="50" inputmode="numeric"></label></div>
+      <label>Блайнды растут каждые … раздач<input type="number" id="tfHpl" min="2" max="100" value="8" inputmode="numeric"></label>
+      <label>Старт (по Киеву)<input type="datetime-local" id="tfAt" value="${local}"></label>
+      <label class="chk"><input type="checkbox" id="tfNoTime"> Без времени, запущу кнопкой</label>
+    </div>
+    <p class="muted small">Взнос спишется у тех, кто запишется. Победитель забирает весь фонд. Если к старту запишется меньше двух, через 15 минут турнир отменится и взносы вернутся.</p>
+    <div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn gold" value="ok">Создать</button></div>`,
+    () => {
+      const at = $("tfNoTime").checked ? 0 : new Date($("tfAt").value).getTime();
+      if (!$("tfNoTime").checked && !(at > 0)) { toast("Укажи дату и время старта"); return false; }
+      run("adminTCreate", { name: $("tfName").value, buyIn: +$("tfBuy").value, stack: +$("tfStack").value, sb: +$("tfSb").value, bb: +$("tfBb").value, hpl: +$("tfHpl").value, startAt: at }, "Турнир создан");
+    });
+  $("tfNoTime").onchange = () => ($("tfAt").disabled = $("tfNoTime").checked);
 }
 
 /* ───────── Карты ───────── */
@@ -550,7 +655,13 @@ function potTotal(p) { if (!p.hand || !p.hand.contrib || !BETTING.includes(p.sta
 
 function renderTable(full) {
   if (S.view !== "table" || !S.table) return;
-  const t = TABLES.find((x) => x.id === S.table);
+  const t = tableById(S.table);
+  if (!t) { go("lobby"); return; }
+  if (t.type === "tourney" && (!S.pubs[S.table] || S.pubs[S.table].empty)) {
+    $("main").innerHTML = `<div class="box">Загружаю турнир… <button class="btn small" type="button" id="backL">← Столы</button></div>`;
+    $("backL").onclick = () => go("lobby");
+    return;
+  }
   const p = S.pubs[S.table] || normPub(null, t);
   const mine = mySeatIdx(p);
   if (full || !$("felt")) {
@@ -573,12 +684,14 @@ function renderTable(full) {
     const s = p.seats[mine];
     if (t.type === "cash" && (!(s.stack > 0) || !BETTING.includes(p.stage) || !s.inHand || s.folded)) acts.push(`<button class="btn small" type="button" data-a="topup">Докупить</button>`);
     acts.push(s.sittingOut ? `<button class="btn small green" type="button" data-a="back">Вернуться в игру</button>` : `<button class="btn small" type="button" data-a="sitout">Отойти</button>`);
-    acts.push(`<button class="btn small red" type="button" data-a="leave">${t.type === "tourney" && p.tourney.status === "running" ? "Сдаться" : "Встать"}</button>`);
+    acts.push(`<button class="btn small red" type="button" data-a="leave">${t.type === "tourney" ? (p.tourney.status === "running" ? "Сдаться" : "Отписаться") : "Встать"}</button>`);
   }
   if (t.type === "tourney") {
-    const st = p.tourney.status, seated = p.seats.filter(Boolean).length;
-    if (st === "waiting" && seated >= 2 && (mine >= 0 || S.isAdmin)) acts.push(`<button class="btn small gold" type="button" data-a="tstart">Начать турнир</button>`);
-    if (st === "finished" || (S.isAdmin && st === "running")) acts.push(`<button class="btn small gold" type="button" data-a="tnew">Новый турнир</button>`);
+    const tr = p.tourney, st = tr.status, seated = p.seats.filter(Boolean).length;
+    const timeOk = !tr.startAt || now() >= tr.startAt;
+    if (st === "waiting" && seated >= 2 && (S.isAdmin || (mine >= 0 && timeOk))) acts.push(`<button class="btn small gold" type="button" data-a="tstart">${S.isAdmin && !timeOk ? "Начать сейчас" : "Начать турнир"}</button>`);
+    if (S.isAdmin && (st === "waiting" || st === "running")) acts.push(`<button class="btn small red" type="button" data-a="tcancel">Отменить турнир</button>`);
+    if (S.isAdmin && (st === "finished" || st === "cancelled")) acts.push(`<button class="btn small" type="button" data-a="tdelete">Убрать из списка</button>`);
   }
   $("tActs").innerHTML = acts.join("");
   $("tActs").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => tableCmd(b.dataset.a, p, t)));
@@ -591,8 +704,15 @@ function renderTable(full) {
   const pot = potTotal(p);
   let banner = "";
   if (p.stage === "showdown" && p.results.length) banner = p.results.map((r) => `<b>${esc(r.name)}</b> +${fmt(r.amount)}${r.hand ? " · " + esc(r.hand) : ""}`).join("<br>");
-  if (t.type === "tourney" && p.tourney.status === "finished" && p.tourney.winner) banner = `🏆 <b>${esc(p.tourney.winner.name)}</b> выигрывает турнир!`;
-  if (t.type === "tourney" && p.tourney.status === "waiting") banner = p.seats.some(Boolean) ? "Регистрация на турнир: садись на свободное место" : "Садись за стол, чтобы записаться на турнир";
+  if (t.type === "tourney") {
+    const tr = p.tourney;
+    if (tr.status === "finished" && tr.winner) banner = `🏆 <b>${esc(tr.winner.name)}</b> выигрывает турнир${tr.prize ? ` и забирает <b>${fmt(tr.prize)}</b>` : ""}!`;
+    if (tr.status === "cancelled") banner = "Турнир отменён, взносы вернулись на баланс";
+    if (tr.status === "waiting") {
+      const when = tr.startAt ? (now() < tr.startAt ? `Старт ${fmtWhen(tr.startAt)}` : "Старт вот-вот, нужно хотя бы двое") : "Старт по кнопке";
+      banner = `${mine >= 0 ? "Ты записан" : "Садись на свободное место, чтобы записаться"}<br>${tr.buyIn ? `Взнос <b>${fmt(tr.buyIn)}</b> · ` : ""}${when}`;
+    }
+  }
   if (t.type === "cash" && p.stage === "idle") banner = p.seats.filter(Boolean).length < 2 ? "Ждём хотя бы двух игроков" : "Сейчас начнётся раздача";
   html += `<div class="center"><div class="stage">${esc(p.stage === "idle" ? "" : STAGE_RU[p.stage] || "")}${p.handNo && p.stage !== "idle" ? " · раздача №" + p.handNo : ""}</div>
     <div class="board">${[0, 1, 2, 3, 4].map((k) => cardHtml(p.board[k], (p.board[k] && winCards.has(p.board[k]) ? "win " : "") + (p.board[k] ? "deal" : ""))).join("")}</div>
@@ -617,7 +737,7 @@ function renderTable(full) {
       ${p.stage === "showdown" && s.won ? `<div class="won-float">+${fmt(s.won)}</div>` : ""}
       <div style="position:relative">${avaHtml(s)}${cardsHtml.includes("mini-cards") ? cardsHtml : ""}</div>
       ${cardsHtml && !cardsHtml.includes("mini-cards") ? cardsHtml : ""}
-      <div class="plate${i === mine ? " me" : ""}"><b>${esc(s.name)}</b><span>${s.allin && BETTING.includes(p.stage) ? "олл-ин" : fmt(s.stack)}</span>${turn ? `<div class="timer"><i data-timer style="width:${(remain / TURN_MS) * 100}%"></i></div>` : ""}</div>
+      <div class="plate${i === mine ? " me" : ""}"><b>${esc(s.name)}</b><span>${s.allin && BETTING.includes(p.stage) ? "олл-ин" : t.type === "tourney" && p.tourney.status === "waiting" ? "записан" : fmt(s.stack)}</span>${turn ? `<div class="timer"><i data-timer style="width:${(remain / TURN_MS) * 100}%"></i></div>` : ""}</div>
       ${last ? `<div class="lastact ${lastCls}">${esc(last)}</div>` : ""}
     </div>`;
     if (s.bet > 0 && BETTING.includes(p.stage)) html += `<div class="betchip" style="left:${pos.bx}%;top:${pos.by}%"><span class="coin"></span>${fmt(s.bet)}</div>`;
@@ -632,11 +752,15 @@ function renderTable(full) {
   if (t.type === "tourney") {
     const tr = p.tourney;
     const left = seated.filter((s) => s.stack > 0 || tr.status !== "running").length;
-    info = `<h2>Турнир</h2><div class="tinfo">
-      <div class="stat"><b>${tr.status === "running" ? "Идёт" : tr.status === "finished" ? "Финиш" : "Запись"}</b><span>статус</span></div>
+    const stName = { running: "Идёт", finished: "Финиш", cancelled: "Отменён", waiting: "Запись" }[tr.status] || "Запись";
+    const fund = tr.status === "finished" ? tr.prize : tr.pool;
+    info = `<h2>${esc(t.name)}</h2><div class="tinfo">
+      <div class="stat"><b>${stName}</b><span>${tr.status === "waiting" && tr.startAt ? "старт " + esc(fmtWhen(tr.startAt)) : "статус"}</span></div>
+      <div class="stat"><b>${fmt(fund)}</b><span>призовой фонд${tr.buyIn ? ", взнос " + fmt(tr.buyIn) : ""}</span></div>
       <div class="stat"><b>${p.sb}/${p.bb}</b><span>блайнды, уровень ${(tr.level || 0) + 1}</span></div>
       <div class="stat"><b>${tr.status === "waiting" ? seated.length : left}</b><span>${tr.status === "waiting" ? "записались" : "в игре"}</span></div>
-      <div class="stat"><b>${tr.status === "running" ? Math.max(0, 8 - (tr.handsAtLevel || 0)) : "—"}</b><span>раздач до роста блайндов</span></div></div>
+      <div class="stat"><b>${fmt(tr.stack)}</b><span>стартовый стек</span></div>
+      <div class="stat"><b>${tr.status === "running" ? Math.max(0, (tr.hpl || 8) - (tr.handsAtLevel || 0)) : tr.hpl || 8}</b><span>${tr.status === "running" ? "раздач до роста блайндов" : "раздач на уровень"}</span></div></div>
       ${tr.busted.length ? `<div class="rows" style="margin-top:10px">${tr.busted.slice().sort((a, b) => a.place - b.place).map((b) => `<div class="urow"><span class="place">${b.place}</span>${avaHtml(b)}<span class="nm">${esc(b.name)}</span></div>`).join("")}</div>` : ""}`;
   } else {
     info = `<h2>Стол</h2><div class="tinfo">
@@ -658,7 +782,7 @@ function renderMyZone(p, t, mine) {
   const hole = s && s.inHand && (BETTING.includes(p.stage) || p.stage === "showdown") ? (S.hand || []) : [];
   const name = hole.length === 2 ? bestName(hole.concat(p.board)) : "";
   const handPart = `<div class="myhand"><div class="cards">${hole.length ? hole.map((c) => cardHtml(c, "big" + (s.folded ? "" : " deal"))).join("") : cardHtml(null, "big") + cardHtml(null, "big")}</div>
-    <div class="what">${s ? `<b>${hole.length ? esc(s.folded ? "Сброшено" : name) : "Нет карт"}</b><span class="muted small">Стек ${fmt(s.stack)}${s.sittingOut ? " · ты отошёл" : ""}</span>` : `<b>Ты зритель</b><span class="muted small">${S.user ? "Нажми «Сесть» на свободном месте" : "Войди, чтобы играть"}</span>`}</div></div>`;
+    <div class="what">${s ? `<b>${hole.length ? esc(s.folded ? "Сброшено" : name) : "Нет карт"}</b><span class="muted small">Стек ${fmt(s.stack)}${s.sittingOut ? " · ты отошёл" : ""}</span>` : `<b>Ты зритель</b><span class="muted small">${!S.user ? "Войди, чтобы играть" : t.type === "tourney" && p.tourney.status !== "waiting" ? (p.tourney.status === "running" ? "Турнир идёт, запись закрыта" : "Турнир завершён") : "Нажми «Сесть» на свободном месте"}</span>`}</div></div>`;
   z.innerHTML = handPart + `<div class="actions" id="actions"></div>`;
   S.actKey = "";
   renderActions();
@@ -667,7 +791,7 @@ function renderMyZone(p, t, mine) {
 function renderActions(force) {
   if (S.view !== "table") return;
   const box = $("actions"); if (!box) return;
-  const t = TABLES.find((x) => x.id === S.table);
+  const t = tableById(S.table); if (!t) return;
   const p = S.pubs[S.table]; if (!p) return;
   const mine = mySeatIdx(p), s = mine >= 0 ? p.seats[mine] : null;
   const myTurn = s && BETTING.includes(p.stage) && p.toAct === mine;
@@ -716,10 +840,14 @@ function tableCmd(a, p, t) {
     const s = p.seats[mySeatIdx(p)];
     const msg = t.type === "tourney" && p.tourney.status === "running" ? "Сдаться и выбыть из турнира?" : s && s.inHand && BETTING.includes(p.stage) && !s.folded ? "Ты в раздаче: карты сбросятся. Встать из-за стола?" : null;
     if (msg && !confirm(msg)) return;
-    return run("leave", { table: t.id }, t.type === "cash" ? "Фишки вернулись на баланс" : "");
+    return run("leave", { table: t.id }, t.type === "cash" ? "Фишки вернулись на баланс" : p.tourney.status === "waiting" && p.tourney.buyIn ? "Ты отписался, взнос вернулся" : "");
   }
   if (a === "topup") return topupDialog(t, p);
-  if (a === "tnew" && p.tourney.status === "running" && !confirm("Турнир ещё идёт. Сбросить его и начать запись заново?")) return;
+  if (a === "tcancel") {
+    if (!confirm(`Отменить «${t.name}»? Всем записавшимся вернутся взносы.`)) return;
+    return run("adminTCancel", { table: t.id }, "Турнир отменён, взносы вернулись");
+  }
+  if (a === "tdelete") { go("lobby"); return run("adminTDelete", { table: t.id }, "Турнир убран из списка"); }
   run(a, { table: t.id });
 }
 
@@ -733,9 +861,13 @@ function dialog(html, onOk) {
 function sitDialog(t, p, seat) {
   if (!S.me) { toast("Профиль ещё грузится"); return; }
   if (t.type === "tourney") {
-    dialog(`<h3>Записаться на турнир</h3><p class="muted">У всех будет по 10 000 турнирных фишек. Твой баланс не тратится. Турнир стартует, когда кто-нибудь нажмёт «Начать турнир».</p>
-      <div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn gold" value="ok">Записаться</button></div>`,
-      () => { run("sit", { table: t.id, seat }); });
+    const tr = p.tourney, fee = tr.buyIn || 0, bal = S.me.chips || 0;
+    if (fee > bal) { toast(`Взнос ${fmt(fee)}, а у тебя ${fmt(bal)}. Заработай фишки на фильмах или за обычным столом.`); return; }
+    dialog(`<h3>Записаться: ${esc(t.name)}</h3>
+      ${fee ? `<div class="buyval">${fmt(fee)}</div><p class="muted small">Взнос спишется с баланса (на балансе ${fmt(bal)}). Все взносы идут в призовой фонд, победитель забирает всё. Отпишешься до старта — взнос вернётся.</p>` : `<p class="muted">Турнир без взноса, баланс не тратится.</p>`}
+      <p class="muted small">У всех по ${fmt(tr.stack)} турнирных фишек, блайнды ${fmt(tr.sb0 || p.sb)}/${fmt(tr.bb0 || p.bb)} растут каждые ${tr.hpl || 8} раздач. ${tr.startAt ? "Старт " + esc(fmtWhen(tr.startAt)) + "." : "Старт по кнопке."}</p>
+      <div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn gold" value="ok">${fee ? "Заплатить и записаться" : "Записаться"}</button></div>`,
+      () => { run("sit", { table: t.id, seat }, "Ты записан на турнир"); });
     return;
   }
   const bal = S.me.chips || 0;
@@ -772,12 +904,20 @@ function scheduleTick(p, mine) {
   const seated = mine >= 0;
   let at = 0, key = "";
   if (BETTING.includes(p.stage) && p.deadline) { at = p.deadline; key = "d" + p.handNo + p.stage + p.toAct + p.deadline; }
+  else if (p.type === "tourney" && p.tourney.status === "waiting" && p.tourney.startAt) {
+    // старт по расписанию, а если к старту меньше двух — отмена через 15 минут
+    const tr = p.tourney, enough = p.seats.filter(Boolean).length >= 2;
+    at = enough || now() < tr.startAt ? tr.startAt : tr.startAt + LATE_CANCEL_MS;
+    key = "s" + p.id + at;
+  }
   else if (p.type === "tourney" && p.tourney.status !== "running") return;
   else if (p.stage === "showdown" && p.nextHandAt) { at = p.nextHandAt; key = "n" + p.handNo + p.nextHandAt; }
   else if (p.stage === "idle" && p.seats.filter((s) => s && s.stack > 0 && (p.type === "tourney" || !s.sittingOut)).length >= 2) { at = p.nextHandAt || now(); key = "i" + p.handNo + (p.nextHandAt || 0); }
   if (!at) return;
   // за столом тикают все сидящие, зрители — с запасом, чтобы стол не зависал
   const delay = Math.max(0, at - now()) + (seated ? 300 + mine * 250 : 6000);
+  // долгое ожидание: просто проверим заново через минуту
+  if (delay > 60000) { tickTimer = setTimeout(() => { const q = S.pubs[p.id]; if (q && S.view === "table" && S.table === p.id) scheduleTick(q, mySeatIdx(q)); }, 60000); return; }
   tickTimer = setTimeout(() => {
     if (S.lastTickKey === key && Date.now() - S.tickAt < 4000) return;
     S.lastTickKey = key; S.tickAt = Date.now();

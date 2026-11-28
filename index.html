@@ -113,6 +113,27 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
 .t-meta{font-size:13px;font-weight:600;color:#6b5f7d}
 .bad{border-color:var(--warn)!important}
 
+.coins{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--screen);font-size:13px;font-weight:700;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-variant-numeric:tabular-nums}
+.coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe3a1,var(--lamp) 60%,#8a5f17);flex:none}
+.reward{font-size:12px;font-weight:700;color:var(--lamp);flex:none;display:inline-flex;align-items:center;gap:4px}
+.viewers{color:var(--ok)!important}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--seat);color:var(--screen);padding:18px;width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#dlgForm{display:block}
+.watched .name small.viewers{text-decoration:none}
+dialog h3{margin:0 0 4px;font-family:var(--font-display);font-weight:600;font-size:16px;overflow-wrap:anywhere}
+dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
+.people{display:flex;flex-direction:column;gap:6px;max-height:min(50vh,360px);overflow:auto;margin:0;padding:0}
+.person{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.person:has(input:checked){border-color:var(--lamp);background:rgba(242,181,68,.08)}
+.person input{width:18px;height:18px;accent-color:var(--lamp);flex:none;margin:0}
+.person .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--hall);font-size:17px;overflow:hidden;flex:none}
+.person .av img{width:100%;height:100%;object-fit:cover}
+.person b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.dlg-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg-row .btn{padding:10px 14px;font-size:14px}
+.ghost{background:transparent;color:var(--screen);box-shadow:inset 0 0 0 1px var(--line)}
+
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
   background:var(--screen);color:#211a2c;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:20}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -125,6 +146,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     <h1>Кино-<span>рулетка</span></h1>
     <div class="hdr-right">
       <div class="status" id="status" data-s="loading"><span class="dot"></span><span id="statusText">Подключаю общий список…</span></div>
+      <a class="coins" id="coins" href="./poker.html" hidden title="Твои фишки для покера"><span class="coin"></span><span id="coinsVal">0</span></a>
       <a class="mini auth" href="./poker.html" style="text-decoration:none;display:inline-flex;align-items:center">🃏 Покер</a>
       <button class="mini auth" id="authBtn" type="button">Войти</button>
     </div>
@@ -181,6 +203,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     </div>
   </div>
 </div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -188,7 +211,9 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
 <script>
 (function(){
   /* ======== НАСТРОЙКИ ======== */
-  const DB = "https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app/ruletka";
+  const BASE = "https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app";
+  const DB = BASE + "/ruletka";
+  const FILM_REWARD = 1000, WATCH_REWARD = 5000;
   /* Код подключения из Firebase → Project settings → Your apps */
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",
@@ -214,6 +239,8 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
   let films = [], sugs = [];
   let mode = "loading";          // loading | shared | stale | error
   let user = null, isAdmin = false, filmsLoaded = false;
+  let worker = "", me = null;           // сервер покера (он же начисляет фишки) и мой профиль
+  const fmtN = n => Math.round(n || 0).toLocaleString("ru-RU");
   let rot = 0, spinning = false, spinItems = null, pick = null;
 
   const norm = t => String(t || "").trim().toLowerCase();
@@ -263,6 +290,38 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     }
   }
 
+  /* ---------- сервер фишек (тот же Worker, что у покера) ---------- */
+  async function api(action, data){
+    if(!user) throw new Error("Сначала войди");
+    if(!worker) throw new Error("Сервер фишек ещё не подключён");
+    const tok = await user.getIdToken();
+    let r;
+    try{
+      r = await fetch(worker, {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + tok}, body:JSON.stringify(Object.assign({action}, data || {}))});
+    }catch(e){ throw new Error("Сервер фишек не отвечает"); }
+    const j = await r.json().catch(() => ({error:"Сервер ответил непонятно (" + r.status + ")"}));
+    if(!r.ok || j.error) throw new Error(j.error || "Ошибка " + r.status);
+    return j;
+  }
+  async function loadWorker(){
+    try{ const v = await fetch(BASE + "/poker/config/worker.json").then(r => r.ok ? r.json() : null); worker = typeof v === "string" ? v : ""; }
+    catch(e){ worker = ""; }
+    refreshMe(); render();
+  }
+  async function refreshMe(){
+    if(!user || !worker){ me = null; renderCoins(); return; }
+    try{
+      const j = await api("me"); me = j.user || null;
+      if(me && me.name){ ["addWho","addWWho"].forEach(id => { if(!$(id).value) $(id).value = me.name; }); }
+    }catch(e){ me = null; }
+    renderCoins();
+  }
+  function renderCoins(){
+    $("coins").hidden = !me;
+    if(me) $("coinsVal").textContent = fmtN(me.chips);
+  }
+  const canReward = () => !!(user && worker);
+
   async function addOrSuggest(d){
     const title = d.title;
     if(films.some(f => norm(f.title) === norm(title))){ toast("«" + title + "» уже есть в списке"); return false; }
@@ -270,9 +329,16 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     if(isAdmin){
       return adminDo(() => req("POST", "/films", {title, year:d.year, by:d.by, status:"queue", addedAt:Date.now()}, true), "Добавлено: «" + title + "»");
     }
+    if(canReward()){
+      try{
+        await api("suggest", {title, year:d.year, by:d.by});
+        toast("Предложено! Когда фильм одобрят, получишь " + fmtN(FILM_REWARD) + " фишек");
+        return true;
+      }catch(e){ toast(e.message); return false; }
+    }
     try{
       await req("POST", "/suggestions", {title, year:d.year, by:d.by, addedAt:Date.now()});
-      toast("Предложено! Появится в рулетке после одобрения");
+      toast(user ? "Предложено! Появится в рулетке после одобрения" : "Предложено! Войди через Google, чтобы получать фишки за фильмы");
       return true;
     }catch(e){ toast("Не отправилось, проверь интернет"); return false; }
   }
@@ -288,6 +354,13 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
   const patchFilm = (id, fields, msg) => adminDo(() => req("PATCH", "/films/" + id, fields, true), msg);
   const removeFilm = id => adminDo(() => req("DELETE", "/films/" + id, undefined, true));
   async function approve(x){
+    if(worker && user){
+      try{
+        const j = await api("adminApproveFilm", {sid:x.id});
+        toast("«" + x.title + "» теперь в рулетке" + (j.reward ? " · " + (j.who || "автор") + " +" + fmtN(j.reward) + " фишек" : ""));
+      }catch(e){ toast(e.message); }
+      return;
+    }
     if(!films.some(f => norm(f.title) === norm(x.title))){
       const body = {title:x.title, status:"queue", addedAt:Date.now()};
       if(x.year) body.year = x.year; if(x.by) body.by = x.by;
@@ -295,6 +368,49 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
       if(!ok) return;
     }
     adminDo(() => req("DELETE", "/suggestions/" + x.id, undefined, true), "«" + x.title + "» теперь в рулетке");
+  }
+  /* ---------- «Кто смотрел»: каждому отмеченному фишки ---------- */
+  const escH = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function markWatched(f){
+    if(!(isAdmin && worker)){ patchFilm(f.id, {status:"watched", watchedAt:Date.now()}, "«" + f.title + "» ушёл в просмотренные"); return; }
+    whoWatched(f);
+  }
+  async function whoWatched(f){
+    let users = {};
+    try{
+      const r = await fetch(BASE + "/poker/users.json?auth=" + encodeURIComponent(await user.getIdToken()));
+      if(!r.ok) throw 0;
+      users = await r.json() || {};
+    }
+    catch(e){ toast("Не загрузился список игроков"); return; }
+    const list = Object.keys(users).filter(uid => users[uid] && users[uid].name)
+      .map(uid => Object.assign({uid}, users[uid])).sort((a,b) => a.name.localeCompare(b.name, "ru"));
+    const had = f.viewers || {};
+    const already = f.status === "watched";
+    const ava = u => (u.avatar === "photo" && u.photo) ? `<img src="${escH(u.photo)}" alt="" referrerpolicy="no-referrer">` : escH(u.avatar && u.avatar !== "photo" ? u.avatar : "🐶");
+    const d = $("dlg"), form = $("dlgForm");
+    form.innerHTML = `<h3>Кто смотрел «${escH(f.title)}»?</h3>
+      <p class="sub">Отметь, кто был на сеансе. Каждому +${fmtN(WATCH_REWARD)} фишек (один раз за фильм).</p>
+      ${list.length ? `<div class="people">${list.map(u => `<label class="person"><input type="checkbox" value="${escH(u.uid)}" ${had[u.uid] ? "checked" : ""}><span class="av">${ava(u)}</span><b>${escH(u.name)}</b></label>`).join("")}</div>`
+        : `<p class="sub">Пока никто не заходил в покер через Google, поэтому отмечать некого.</p>`}
+      <div class="dlg-row">
+        <button class="btn ghost" value="cancel">Отмена</button>
+        ${already ? "" : `<button class="btn ghost" value="plain">Без фишек</button>`}
+        <button class="btn add" value="ok">${already ? "Сохранить" : "Посмотрели"}</button>
+      </div>`;
+    form.onsubmit = async e => {
+      const v = e.submitter && e.submitter.value;
+      if(v === "cancel") return;
+      e.preventDefault(); d.close();
+      if(v === "plain"){ patchFilm(f.id, {status:"watched", watchedAt:Date.now()}, "«" + f.title + "» ушёл в просмотренные"); return; }
+      const uids = [...form.querySelectorAll("input:checked")].map(x => x.value);
+      try{
+        const j = await api("adminWatched", {film:f.id, uids});
+        toast(j.awarded && j.awarded.length ? "+" + fmtN(j.reward) + " фишек: " + j.awarded.join(", ") : (already ? "Список зрителей сохранён" : "«" + f.title + "» ушёл в просмотренные"));
+        if(me && j.awarded && user && uids.includes(user.uid)) refreshMe();
+      }catch(err){ toast(err.message); }
+    };
+    d.showModal();
   }
   const reject = x => adminDo(() => req("DELETE", "/suggestions/" + x.id, undefined, true), "Отклонено: «" + x.title + "»");
   async function seedIfNeeded(){
@@ -350,10 +466,10 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     try{ firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); }
     catch(e){ $("authBtn").hidden = true; return; }
     auth.onAuthStateChanged(async u => {
-      user = u; isAdmin = false; render();
+      user = u; isAdmin = false; render(); refreshMe();
       if(!u) return;
       try{ await req("PUT", "/adminCheck", true, true); isAdmin = true; toast("Ты вошёл как админ"); }
-      catch(e){ toast("Этот аккаунт не админ. Можно только предлагать фильмы"); }
+      catch(e){ toast(worker ? "Ты вошёл. Предлагай фильмы и получай фишки" : "Этот аккаунт не админ. Можно только предлагать фильмы"); }
       render(); seedIfNeeded();
     });
   }
@@ -477,6 +593,9 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     $("statusText").textContent = STATUS[mode];
     $("app").classList.toggle("ro", !isAdmin);
     $("roNote").hidden = isAdmin || mode === "loading";
+    $("roNote").textContent = !worker ? "Предложенный фильм попадёт в рулетку, когда его одобрит админ."
+      : user ? "Предложенный фильм попадёт в рулетку после одобрения, а тебе придёт " + fmtN(FILM_REWARD) + " фишек для покера."
+      : "Войди через Google: за каждый одобренный фильм " + fmtN(FILM_REWARD) + " фишек, за просмотр на сеансе " + fmtN(WATCH_REWARD) + ".";
     const ab = $("authBtn");
     ab.textContent = user ? (isAdmin ? "Админ · выйти" : "Выйти") : "Войти";
     ab.classList.toggle("on", isAdmin);
@@ -501,7 +620,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
       const li = document.createElement("li");
       const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colorFor(i, q.length).bg;
       const nm = nameCell(f);
-      const seen = btn("Смотрели", "write", () => patchFilm(f.id, {status:"watched", watchedAt:Date.now()}, "«" + f.title + "» ушёл в просмотренные"));
+      const seen = btn("Смотрели", "write", () => markWatched(f));
       const del = btn("Убрать", "write", () => {
         if(del.classList.contains("confirm")){ removeFilm(f.id); return; }
         del.classList.add("confirm"); del.textContent = "Точно?";
@@ -516,6 +635,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     sugs.slice().sort((a,b) => (a.addedAt||0) - (b.addedAt||0)).forEach(x => {
       const li = document.createElement("li");
       li.appendChild(nameCell(x));
+      if(x.uid && worker){ const rw = document.createElement("span"); rw.className = "reward"; rw.title = "Автору придут фишки после одобрения"; rw.innerHTML = '<span class="coin"></span>' + fmtN(FILM_REWARD); li.appendChild(rw); }
       if(isAdmin){ li.append(btn("Одобрить", "ok", () => approve(x)), btn("Отклонить", "", () => reject(x))); }
       else { const t = document.createElement("span"); t.className = "wait"; t.textContent = "на проверке"; li.appendChild(t); }
       sl.appendChild(li);
@@ -530,8 +650,12 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     w.forEach(f => {
       const li = document.createElement("li");
       const nm = nameCell(f);
+      const vs = Object.values(f.viewers || {});
+      if(vs.length){ const sm = document.createElement("small"); sm.className = "viewers"; sm.textContent = "смотрели: " + vs.join(", "); nm.appendChild(sm); }
       const wh = document.createElement("span"); wh.className = "when"; wh.textContent = fmt(f.watchedAt);
-      li.append(nm, wh, btn("Вернуть", "write", () => patchFilm(f.id, {status:"queue", watchedAt:null})));
+      li.append(nm, wh);
+      if(worker) li.append(btn("Кто смотрел", "write", () => whoWatched(f)));
+      li.append(btn("Вернуть", "write", () => patchFilm(f.id, {status:"queue", watchedAt:null})));
       wl.appendChild(li);
     });
 
@@ -551,7 +675,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
     const f = films.find(x => x.id === pick.id);
     if(!f){ toast("Этот фильм уже убрали из списка"); hideTicket(); return; }
     hideTicket();
-    patchFilm(f.id, {status:"watched", watchedAt:Date.now()}, "«" + f.title + "» ушёл в просмотренные");
+    markWatched(f);
   });
   $("addForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -572,6 +696,7 @@ form.f3 input[type=number]::-webkit-inner-spin-button,form.f3 input[type=number]
   try{ const w = localStorage.getItem(WHO_KEY); if(w){ $("addWho").value = w; $("addWWho").value = w; } }catch(e){}
   render();
   initAuth();
+  loadWorker();
   if(!("EventSource" in window)){ mode = "error"; render(); return; }
   const timer = setTimeout(() => { if(mode === "loading"){ mode = "stale"; render(); } }, 10000);
   const fes = listen("/films", st => {
