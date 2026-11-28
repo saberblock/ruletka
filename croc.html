@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Крокодил в Лошках</title>
+<meta name="description" content="Рисуй слово, остальные угадывают. Фишки за угаданное идут на общий баланс покера.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: альбом на столе — холст слева как лист бумаги, справа игроки и чат; на телефоне холст сверху, поле ответа сразу под ним */
+:root{
+  --desk:#101814;      /* стол */
+  --panel:#18231e;     /* панели */
+  --panel2:#1f2c26;
+  --line:#2d3d36;
+  --ink:#eef3e8;
+  --dim:#9fb2a7;
+  --croc:#8fd14f;      /* крокодил, акцент */
+  --croc-ink:#13240a;
+  --paper:#fbf8ef;     /* лист */
+  --ok:#6fcf97;
+  --warn:#e9a04b;
+  --red:#d9534f;
+  --font-display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--desk);color:var(--ink)}
+body{font-family:var(--font-body);font-size:15px;line-height:1.45;overflow-x:clip;min-height:100vh;
+  background:radial-gradient(900px 500px at 20% -10%,#1d2e25 0%,transparent 60%),var(--desk);
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(20px,4vw,28px);margin:0;line-height:1.05;display:flex;align-items:center;gap:10px}
+h1 span{color:var(--croc)}
+h1 i{font-style:normal;font-size:.9em}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+a.back{color:var(--dim);font-size:13px;text-decoration:none}
+a.back:hover{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;color:var(--ink)}
+.coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe3a1,#d9a441 60%,#8a5f17);flex:none}
+.btn{white-space:nowrap;border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:pointer;background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.go{background:var(--croc);color:var(--croc-ink);box-shadow:none}
+.btn.small{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.tool:focus-visible{outline:3px solid var(--croc);outline-offset:2px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+.box h2{font-family:var(--font-display);font-weight:600;font-size:14px;margin:0 0 10px;letter-spacing:.02em}
+.muted{color:var(--dim)}
+.small{font-size:13px}
+
+.game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media (max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.stagecol{display:flex;flex-direction:column;gap:10px;min-width:0}
+
+/* Строка состояния: слово, таймер */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;min-height:62px}
+.bar .lbl{font-size:12px;color:var(--dim);font-weight:700}
+.word{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,3.6vw,26px);letter-spacing:.24em;overflow-wrap:anywhere;line-height:1.15}
+.word.mine{letter-spacing:.02em;color:var(--croc)}
+.word.reveal{letter-spacing:.02em}
+.wcount{font-size:12px;color:var(--dim);font-weight:700}
+.grow{flex:1;min-width:140px;display:flex;flex-direction:column;gap:2px}
+.timer{position:relative;width:54px;height:54px;flex:none}
+.timer svg{width:54px;height:54px;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:5}
+.timer .bg{stroke:var(--line)}
+.timer .fg{stroke:var(--croc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.timer.low .fg{stroke:var(--warn)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* Лист */
+.sheet{position:relative;width:100%;aspect-ratio:4/3;max-width:100%;border-radius:14px;background:var(--paper);overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 18px 40px rgba(0,0,0,.45);touch-action:none}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sheet.can{cursor:crosshair}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:18px;pointer-events:none}
+.overlay .card{pointer-events:auto;background:rgba(16,24,20,.9);border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:center;max-width:420px;display:flex;flex-direction:column;gap:10px;align-items:center;color:var(--ink)}
+.overlay .card b{font-family:var(--font-display);font-size:18px}
+.overlay .big{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,5vw,34px);color:var(--croc)}
+
+/* Инструменты */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+.tool{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);cursor:pointer;padding:0;display:grid;place-items:center;background:var(--panel2)}
+.tool[aria-pressed="true"]{border-color:var(--ink)}
+.tool.sz i{display:block;border-radius:50%;background:var(--ink)}
+.sep{width:1px;height:26px;background:var(--line)}
+
+/* Ответ и чат */
+.guess{display:flex;gap:8px}
+.guess input{flex:1;min-width:0;background:#0c120f;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chat{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:330px;overflow:auto;font-size:14px}
+.chat li{overflow-wrap:anywhere}
+.chat .sys{color:var(--dim);font-size:13px}
+.chat .ok{color:var(--ok);font-weight:800}
+.chat .guess b{color:var(--croc)}
+.players{display:flex;flex-direction:column}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
+.pl:first-child{border-top:0}
+.ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#24332c;font-size:19px;overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.pl .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.pl .nm small{display:block;color:var(--dim);font-weight:600;font-size:12px}
+.pl .sc{font-weight:800;font-variant-numeric:tabular-nums}
+.pl.drawing .ava{box-shadow:0 0 0 3px var(--croc)}
+.pl.got .nm small{color:var(--ok)}
+.pl.away{opacity:.45}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.rules{margin:0;padding-left:18px;color:var(--dim);font-size:13px;display:flex;flex-direction:column;gap:4px}
+.gate{max-width:560px;margin:30px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.gate .croc{font-size:64px}
+.gate p{margin:0;color:var(--dim)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 8px;font-family:var(--font-display);font-size:16px}
+dialog textarea{width:100%;height:220px;background:#0c120f;border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;background:var(--ink);color:#122016;font-weight:800;font-size:14px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:40}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:900px){.side .chatbox{order:-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><i aria-hidden="true">🐊</i><span>Крокодил</span></h1>
+    <div class="who">
+      <a class="back" href="./index.html">← Кино-рулетка</a>
+      <a class="back" href="./poker.html">🃏 Покер</a>
+      <a class="chip" id="meChip" href="./poker.html" hidden><span class="coin"></span><span id="meVal">0</span></a>
+      <button class="btn small" id="authBtn" type="button">Войти через Google</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(() => {
+"use strict";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",
+  authDomain: "ruletka-f12df.firebaseapp.com",
+  databaseURL: "https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ruletka-f12df",
+  storageBucket: "ruletka-f12df.firebasestorage.app",
+};
+const ADMIN_EMAIL = "1royalcats@gmail.com";
+const ROOM = "poker/croc/rooms/main";
+const ROUND_MS = 80000, IDLE_MS = 120000;
+const W = 1000, H = 750;               // координаты рисунка
+const COLORS = ["#1d1d1b", "#d7263d", "#f46036", "#f2c14e", "#3a9d23", "#2e86de", "#7b2cbf", "#8d5524", "#ff8fab", "#9aa5a0"];
+const SIZES = [4, 10, 24];
+const PAPER = "#fbf8ef";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
+let toastT;
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3000); }
+
+const S = { user: null, isAdmin: false, worker: "", configLoaded: false, me: null, R: null, secret: null, strokes: [], live: null,
+  offset: 0, color: COLORS[0], size: 1, eraser: false, busy: false, joined: false };
+const now = () => Date.now() + S.offset;
+
+/* ───── Firebase ───── */
+let auth = null, db = null;
+const subs = {};
+function listen(key, path, cb) {
+  if (subs[key]) { subs[key].ref.off("value", subs[key].fn); delete subs[key]; }
+  if (!path) return;
+  const ref = db.ref(path); const fn = (s) => cb(s.val());
+  ref.on("value", fn, () => {}); subs[key] = { ref, fn };
+}
+function init() {
+  if (!window.firebase) { $("main").innerHTML = `<div class="gate box"><p>Не загрузилась библиотека Firebase. Проверь интернет и обнови страницу.</p></div>`; return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth(); db = firebase.database();
+  db.ref(".info/serverTimeOffset").on("value", (s) => { S.offset = s.val() || 0; });
+  listen("config", "poker/config", (v) => { S.worker = (v && v.worker) || ""; S.configLoaded = true; join(); render(); });
+  listen("room", ROOM + "/pub", (v) => { S.R = normRoom(v); onRoom(); });
+  listen("canvas", ROOM + "/canvas", (v) => {
+    const st = (v && v.strokes) || {};
+    S.strokes = Object.keys(st).sort().map((k) => ({ key: k, ...st[k] }));
+    S.live = v && v.live && !(drawing && drawing.mine) ? v.live : null;
+    redraw();
+  });
+  auth.onAuthStateChanged((u) => {
+    S.user = u; S.isAdmin = !!(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL);
+    $("authBtn").textContent = u ? "Выйти" : "Войти через Google";
+    listen("me", u ? "poker/users/" + u.uid : null, (v) => { S.me = v; renderMe(); });
+    listen("secret", u ? ROOM + "/secret/" + u.uid : null, (v) => { S.secret = v; renderBar(); });
+    if (!u) { S.me = null; renderMe(); }
+    S.joined = false; join(); render();
+  });
+}
+$("authBtn").onclick = () => {
+  if (!auth) return;
+  if (S.user) { leave(); auth.signOut(); return; }
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => {
+    if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+    else if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") toast("Не получилось войти");
+  });
+};
+function toArr(x) { if (!x) return []; if (Array.isArray(x)) return x.filter((v) => v != null); return Object.keys(x).sort((a, b) => a - b).map((k) => x[k]).filter((v) => v != null); }
+function normRoom(v) { const R = v ? { ...v } : { status: "idle" }; R.players = R.players || {}; R.guessed = R.guessed || {}; R.chat = toArr(R.chat); return R; }
+
+async function api(action, data = {}) {
+  if (!S.user) throw new Error("Сначала войди");
+  if (!S.worker) throw new Error("Сервер игры ещё не подключён");
+  const tok = await S.user.getIdToken();
+  let r;
+  try { r = await fetch(S.worker, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify({ action, ...data }) }); }
+  catch (e) { throw new Error("Сервер игры не отвечает"); }
+  const j = await r.json().catch(() => ({ error: "Сервер ответил непонятно (" + r.status + ")" }));
+  if (!r.ok || j.error) throw new Error(j.error || "Ошибка " + r.status);
+  return j;
+}
+async function run(action, data, ok) {
+  if (S.busy) return null; S.busy = true; renderControls();
+  try { const j = await api(action, data); if (ok) toast(ok); return j; }
+  catch (e) { toast(e.message); return null; }
+  finally { S.busy = false; renderControls(); }
+}
+
+/* присутствие: заходим и раз в 40 секунд напоминаем, что мы тут */
+let beat = null;
+function join() {
+  if (!S.user || !S.worker || S.joined) return;
+  S.joined = true;
+  api("crocJoin").catch((e) => { S.joined = false; toast(e.message); });
+  clearInterval(beat);
+  beat = setInterval(() => { if (!document.hidden && S.user && S.worker) api("crocJoin").catch(() => {}); }, 40000);
+}
+function leave() { clearInterval(beat); if (S.user && S.worker) api("crocLeave").catch(() => {}); S.joined = false; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.user && S.worker) api("crocJoin").catch(() => {}); });
+
+/* ───── Отрисовка страницы ───── */
+function renderMe() { const c = $("meChip"); c.hidden = !S.me; if (S.me) $("meVal").textContent = fmt(S.me.chips); }
+function render() {
+  const m = $("main");
+  if (!S.user) {
+    m.innerHTML = `<div class="gate box"><div class="croc" aria-hidden="true">🐊</div>
+      <h2 style="font-family:var(--font-display);margin:0">Рисуй, а друзья угадывают</h2>
+      <p>Один рисует загаданное слово, остальные пишут варианты. Кто угадал первым, получает ${fmt(200)} фишек на баланс покера.</p>
+      <button class="btn go" type="button" id="gateLogin">Войти через Google</button></div>`;
+    $("gateLogin").onclick = () => $("authBtn").click();
+    return;
+  }
+  if (S.configLoaded && !S.worker) { m.innerHTML = `<div class="gate box"><p>Сервер игры ещё не подключён. Его подключают на странице покера.</p></div>`; return; }
+  if ($("sheet")) return;
+  m.innerHTML = `<div class="game">
+    <section class="stagecol">
+      <div class="bar" id="bar"></div>
+      <div class="sheet" id="sheet"><canvas id="cv"></canvas><div class="overlay" id="ov"></div></div>
+      <div class="tools" id="tools" hidden></div>
+      <form class="guess" id="guessForm" autocomplete="off" hidden>
+        <input type="text" id="guessIn" maxlength="60" placeholder="Что это? Пиши вариант" aria-label="Твой вариант" enterkeyhint="send">
+        <button class="btn go" type="submit" id="guessBtn">Ответить</button>
+      </form>
+    </section>
+    <aside class="side">
+      <div class="box"><h2>Игроки</h2><div class="players" id="players"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="sideActs"></div></div>
+      <div class="box chatbox"><h2>Догадки</h2><ul class="chat" id="chat"></ul></div>
+      <div class="box"><h2>Как играть</h2><ol class="rules">
+        <li>Художник видит слово и рисует его. Буквы писать нельзя.</li>
+        <li>Остальные пишут варианты. Кто угадал первым: +200 фишек, следующие: +100.</li>
+        <li>Художнику +50 за каждого, кто угадал. На рисунок 80 секунд, на середине откроется одна буква.</li>
+      </ol></div>
+    </aside></div>`;
+  $("guessForm").onsubmit = onGuess;
+  setupCanvas();
+  renderTools();
+  onRoom();
+}
+
+function onRoom() {
+  if (!$("sheet")) return;
+  renderBar(); renderPlayers(); renderChat(); renderControls(); renderOverlay(); scheduleTick();
+  $("sheet").classList.toggle("can", canDraw());
+}
+const R = () => S.R || normRoom(null);
+const isDrawer = () => !!(S.user && R().status === "drawing" && R().drawer === S.user.uid);
+const canDraw = () => isDrawer() && now() < (R().endsAt || 0);
+const myWord = () => (S.secret && S.secret.round === R().round ? S.secret.word : "");
+const active = () => Object.keys(R().players).filter((u) => now() - (R().players[u].seen || 0) < IDLE_MS);
+
+function renderBar() {
+  const b = $("bar"); if (!b) return;
+  const r = R(); let html = "";
+  if (r.status === "drawing") {
+    const dn = (r.players[r.drawer] || {}).name || "Художник";
+    if (isDrawer()) html = `<div class="grow"><span class="lbl">Ты рисуешь</span><span class="word mine">${esc(myWord() || "…")}</span></div>`;
+    else {
+      const letters = (r.mask || "").replace(/[\s-]/g, "").length;
+      html = `<div class="grow"><span class="lbl">Рисует ${esc(dn)}</span><span class="word">${esc((r.mask || "").split("").join(" "))}</span><span class="wcount">${letters} ${plural(letters, "буква", "буквы", "букв")}${(r.mask || "").includes(" ") ? ", несколько слов" : ""}</span></div>`;
+    }
+    html += `<div class="timer" id="timer"><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="bg" cx="27" cy="27" r="23"></circle><circle class="fg" id="tfg" cx="27" cy="27" r="23" stroke-dasharray="144.5" stroke-dashoffset="0"></circle></svg><b id="tnum"></b></div>`;
+  } else if (r.status === "reveal") {
+    html = `<div class="grow"><span class="lbl">Это было</span><span class="word reveal">${esc(r.word || "—")}</span></div><span class="muted small">Следующий раунд через пару секунд</span>`;
+  } else {
+    html = `<div class="grow"><span class="lbl">Крокодил</span><span class="word reveal" style="font-size:18px">Ждём игроков</span></div>`;
+  }
+  b.innerHTML = html;
+  updateTimer();
+}
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
+function updateTimer() {
+  const r = R(); const n = $("tnum"); if (!n || r.status !== "drawing") return;
+  const left = Math.max(0, (r.endsAt || 0) - now());
+  n.textContent = Math.ceil(left / 1000);
+  $("tfg").style.strokeDashoffset = String(144.5 * (1 - left / ROUND_MS));
+  $("timer").classList.toggle("low", left < 15000);
+  $("sheet").classList.toggle("can", canDraw());
+}
+setInterval(updateTimer, 250);
+
+function avaHtml(o) {
+  if (o && o.photo) return `<span class="ava"><img src="${esc(o.photo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  return `<span class="ava">${esc((o && o.avatar && o.avatar !== "photo") ? o.avatar : "🐶")}</span>`;
+}
+function renderPlayers() {
+  const box = $("players"); if (!box) return;
+  const r = R(), act = active();
+  const list = Object.keys(r.players).map((uid) => ({ uid, ...r.players[uid] })).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.joined || 0) - (b.joined || 0));
+  box.innerHTML = list.map((p) => {
+    const drawing = r.status === "drawing" && r.drawer === p.uid, got = r.status === "drawing" && r.guessed[p.uid];
+    const away = !act.includes(p.uid);
+    const note = drawing ? "✏️ рисует" : got ? "✓ угадал" : away ? "отошёл" : (S.user && p.uid === S.user.uid ? "это ты" : "");
+    return `<div class="pl${drawing ? " drawing" : ""}${got ? " got" : ""}${away ? " away" : ""}">${avaHtml(p)}<span class="nm">${esc(p.name)}${note ? `<small>${note}</small>` : ""}</span><span class="sc"><span class="coin"></span> ${fmt(p.score)}</span></div>`;
+  }).join("") || `<p class="muted small" style="margin:0">Пока никого</p>`;
+}
+function renderChat() {
+  const ul = $("chat"); if (!ul) return;
+  const atBottom = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 40;
+  ul.innerHTML = R().chat.map((m) => m.k === "guess" ? `<li class="guess"><b>${esc(m.n)}:</b> ${esc(m.t)}</li>` : `<li class="${m.k === "ok" ? "ok" : "sys"}">${esc(m.t)}</li>`).join("") || `<li class="sys">Тут появятся догадки</li>`;
+  if (atBottom || ul.dataset.init !== "1") { ul.scrollTop = ul.scrollHeight; ul.dataset.init = "1"; }
+}
+function renderControls() {
+  const r = R(); if (!$("guessForm")) return;
+  const iAmIn = S.user && r.players[S.user.uid];
+  const guessing = r.status === "drawing" && !isDrawer() && iAmIn && !r.guessed[S.user.uid];
+  $("guessForm").hidden = !guessing;
+  $("guessBtn").disabled = S.busy;
+  $("tools").hidden = !isDrawer();
+  const acts = [];
+  if (r.status === "idle") acts.push(`<button class="btn go small" type="button" id="aStart" ${active().length < 2 || S.busy ? "disabled" : ""}>Начать игру</button>`);
+  if (r.status === "drawing" && (isDrawer() || S.isAdmin)) acts.push(`<button class="btn small" type="button" id="aSkip">Пропустить ход</button>`);
+  if (S.isAdmin) acts.push(`<button class="btn small" type="button" id="aWords">Свои слова</button>`);
+  $("sideActs").innerHTML = acts.join("");
+  if ($("aStart")) $("aStart").onclick = () => run("crocStart");
+  if ($("aSkip")) $("aSkip").onclick = () => run("crocSkip");
+  if ($("aWords")) $("aWords").onclick = wordsDialog;
+}
+function renderOverlay() {
+  const ov = $("ov"); if (!ov) return;
+  const r = R(); let html = "";
+  if (r.status === "idle") {
+    const n = active().length;
+    html = `<div class="card"><b>${n < 2 ? "Ждём ещё хотя бы одного" : "Все в сборе?"}</b><span class="muted small">${n < 2 ? "Позови ребят: пусть откроют эту страницу и войдут через Google." : `В комнате ${n} ${plural(n, "игрок", "игрока", "игроков")}. Художники меняются по кругу.`}</span>
+      ${n >= 2 ? `<button class="btn go" type="button" id="ovStart">Начать игру</button>` : ""}</div>`;
+  } else if (r.status === "reveal") {
+    html = `<div class="card"><span class="muted small">Это было</span><span class="big">${esc(r.word || "—")}</span></div>`;
+  } else if (isDrawer() && !S.strokes.length && !drawing) {
+    html = `<div class="card" style="pointer-events:none;background:rgba(16,24,20,.75)"><span class="muted small">Рисуй здесь пальцем или мышкой</span><span class="big">${esc(myWord())}</span></div>`;
+  }
+  ov.innerHTML = html;
+  if ($("ovStart")) $("ovStart").onclick = () => run("crocStart");
+}
+
+/* тики: открыть букву, закончить раунд, начать следующий */
+let tickT = null, tickKey = "";
+function scheduleTick() {
+  clearTimeout(tickT);
+  const r = R(); if (!S.user || !S.worker) return;
+  let at = 0;
+  if (r.status === "drawing") at = !r.hint && r.hintAt < r.endsAt ? r.hintAt : r.endsAt;
+  else if (r.status === "reveal") at = r.revealUntil;
+  if (!at) return;
+  const key = r.round + r.status + at;
+  const myIdx = Math.max(0, active().indexOf(S.user.uid));
+  const d = Math.max(0, at - now()) + 300 + myIdx * 400;
+  tickT = setTimeout(() => { if (tickKey === key) return; tickKey = key; api("crocTick").catch(() => {}); }, Math.min(d, 60000));
+}
+
+/* ───── Ответы ───── */
+async function onGuess(e) {
+  e.preventDefault();
+  const inp = $("guessIn"), text = inp.value.trim();
+  if (!text) return;
+  inp.value = ""; inp.focus();
+  const j = await run("crocGuess", { text });
+  if (!j) return;
+  if (j.correct) toast(`Угадал! +${fmt(j.prize)} фишек`);
+  else if (j.close) toast("Почти! Ты очень близко");
+}
+
+/* ───── Холст ───── */
+let cv, ctx, drawing = null, liveT = 0, liveTimer = null;
+function setupCanvas() {
+  cv = $("cv"); ctx = cv.getContext("2d");
+  const fit = () => {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    redraw();
+  };
+  new ResizeObserver(fit).observe(cv); fit();
+  cv.addEventListener("pointerdown", (e) => {
+    if (!canDraw()) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    drawing = { mine: true, c: S.eraser ? PAPER : S.color, w: S.eraser ? 40 : SIZES[S.size], pts: [pt(e)] };
+    renderOverlay(); redraw(); sendLive();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) {
+      const p = pt(ev), l = drawing.pts[drawing.pts.length - 1];
+      if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) >= 3) drawing.pts.push(p);
+    }
+    if (drawing.pts.length > 400) { const tail = drawing.pts[drawing.pts.length - 1]; finish(); drawing = { mine: true, c: drawingColor(), w: drawingWidth(), pts: [tail] }; }
+    redraw(); sendLive();
+  });
+  const end = () => { if (drawing) { finish(); drawing = null; redraw(); renderOverlay(); } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("lostpointercapture", end);
+}
+const drawingColor = () => (S.eraser ? PAPER : S.color);
+const drawingWidth = () => (S.eraser ? 40 : SIZES[S.size]);
+function pt(e) { const r = cv.getBoundingClientRect(); return [Math.round(((e.clientX - r.left) / r.width) * W), Math.round(((e.clientY - r.top) / r.height) * H)].map((v, i) => Math.max(0, Math.min(i ? H : W, v))); }
+const enc = (pts) => pts.map((p) => p[0] + "," + p[1]).join(" ");
+const dec = (s) => String(s || "").split(" ").filter(Boolean).map((x) => x.split(",").map(Number));
+function sendLive() {
+  if (!drawing) return;
+  const t = Date.now();
+  clearTimeout(liveTimer);
+  if (t - liveT < 70) { liveTimer = setTimeout(sendLive, 70); return; }
+  liveT = t;
+  db.ref(ROOM + "/canvas/live").set({ c: drawing.c, w: drawing.w, p: enc(drawing.pts.slice(-400)) }).catch(() => {});
+}
+function finish() {
+  clearTimeout(liveTimer);
+  const s = { c: drawing.c, w: drawing.w, p: enc(drawing.pts) };
+  S.strokes.push({ key: "~local", ...s });
+  db.ref(ROOM + "/canvas/strokes").push(s).catch(() => toast("Рисунок не сохранился, проверь интернет"));
+  db.ref(ROOM + "/canvas/live").remove().catch(() => {});
+}
+function paint(s) {
+  const pts = Array.isArray(s.pts) ? s.pts : dec(s.p);
+  if (!pts.length) return;
+  const k = cv.width / W;
+  ctx.strokeStyle = ctx.fillStyle = s.c || "#1d1d1b";
+  ctx.lineWidth = (s.w || 6) * k; ctx.lineCap = ctx.lineJoin = "round";
+  if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0][0] * k, pts[0][1] * k, ((s.w || 6) * k) / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(pts[0][0] * k, pts[0][1] * k);
+  for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; ctx.quadraticCurveTo(pts[i][0] * k, pts[i][1] * k, mx * k, my * k); }
+  const l = pts[pts.length - 1]; ctx.lineTo(l[0] * k, l[1] * k); ctx.stroke();
+}
+function redraw() {
+  if (!ctx) return;
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (const s of S.strokes) paint(s);
+  if (S.live && !drawing) paint(S.live);
+  if (drawing) paint(drawing);
+}
+
+function renderTools() {
+  const t = $("tools"); if (!t) return;
+  t.innerHTML = `<div class="swatches">${COLORS.map((c) => `<button class="tool" type="button" data-c="${c}" style="background:${c}" aria-label="Цвет ${c}" aria-pressed="${!S.eraser && S.color === c}"></button>`).join("")}</div>
+    <span class="sep"></span>
+    ${SIZES.map((s, i) => `<button class="tool sz" type="button" data-s="${i}" aria-label="Толщина ${i + 1}" aria-pressed="${!S.eraser && S.size === i}"><i style="width:${[6, 11, 18][i]}px;height:${[6, 11, 18][i]}px"></i></button>`).join("")}
+    <button class="btn small" type="button" id="tEr" aria-pressed="${S.eraser}" style="${S.eraser ? "box-shadow:inset 0 0 0 2px var(--ink)" : ""}">Ластик</button>
+    <span class="sep"></span>
+    <button class="btn small" type="button" id="tUndo">Отменить</button>
+    <button class="btn small" type="button" id="tClear">Очистить</button>`;
+  t.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { S.color = b.dataset.c; S.eraser = false; renderTools(); }));
+  t.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { S.size = +b.dataset.s; S.eraser = false; renderTools(); }));
+  $("tEr").onclick = () => { S.eraser = !S.eraser; renderTools(); };
+  $("tUndo").onclick = () => { const last = S.strokes.filter((s) => s.key !== "~local").pop(); if (last) db.ref(ROOM + "/canvas/strokes/" + last.key).remove(); };
+  let armed = false;
+  $("tClear").onclick = () => {
+    if (!armed) { armed = true; $("tClear").textContent = "Точно?"; setTimeout(() => { armed = false; if ($("tClear")) $("tClear").textContent = "Очистить"; }, 2500); return; }
+    db.ref(ROOM + "/canvas").remove();
+  };
+}
+
+/* ───── Свои слова (админ) ───── */
+async function wordsDialog() {
+  const j = await run("adminCrocGetWords"); if (!j) return;
+  const d = $("dlg"), f = $("dlgForm");
+  f.innerHTML = `<h3>Свои слова</h3><p class="muted small" style="margin:0 0 8px">По одному на строку: ваши шутки, мемы, Лошки. Они смешиваются с обычными словами.</p>
+    <textarea id="wList" aria-label="Слова">${esc((j.words || []).join("\n"))}</textarea>
+    <div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn go" value="ok">Сохранить</button></div>`;
+  f.onsubmit = (e) => {
+    if (!e.submitter || e.submitter.value !== "ok") return;
+    e.preventDefault(); d.close();
+    run("adminCrocWords", { words: $("wList").value.split("\n") }).then((r) => r && toast(`Сохранено слов: ${r.count}`));
+  };
+  d.showModal();
+}
+
+window.addEventListener("pagehide", () => {});
+init();
+render();
+})();
+</script>
+</body>
+</html>
