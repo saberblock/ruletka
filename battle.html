@@ -110,11 +110,34 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
 #dead .ws button.on{background:var(--blood);border-color:#ff7070}
 #deadHint{color:#ffcf7a;font-size:19px}
 #inter ol{font-size:22px;margin:0 0 10px;padding-left:28px}#inter li.me{color:#ffcf7a}#inter li small{color:#8f826b}
+#vgn{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+#dev{position:fixed;right:10px;top:10px;bottom:10px;width:min(460px,96vw);z-index:60;overflow:auto;background:rgba(10,8,8,.94);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#dev .dh{display:flex;align-items:center;gap:10px;position:sticky;top:-10px;background:rgba(10,8,8,.98);padding:6px 0;z-index:2}
+#dev .dh b{font-size:17px;color:var(--gold)}#dev .dh span{color:#9a8d76;font-size:14px;flex:1}
+#dev button{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:7px;padding:4px 9px}
+#dev button:hover{background:rgba(217,164,65,.15)}
+#dev summary{cursor:pointer;color:var(--gold);font-size:16px;margin:8px 0 4px}
+#dev h4{margin:10px 0 4px;color:#cbbd9f;font-weight:400;border-bottom:1px solid rgba(255,255,255,.08)}
+#dev label{display:block;margin:3px 0}
+#dev select,#dev textarea{background:#120d0d;color:var(--bone);border:1px solid var(--line);border-radius:6px;font:inherit;padding:3px 6px}
+#dev textarea{width:100%;height:70px;margin-top:6px}
+.dRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.dNote{color:#8f826b;font-size:13px;margin:4px 0}
+.snd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.snd.ch .sn b{color:#ffcf7a}.snd .sn{display:flex;flex-direction:column;min-width:0}.snd .sn small{color:#6f6452;font-size:12px}
+.snd .sl{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.snd label{display:flex!important;flex-direction:column;margin:0;font-size:11px;color:#8f826b}.snd label input{width:100%;accent-color:var(--blood)}
+.snd output{grid-column:1/3;font-size:12px;color:#9a8d76}
+#dLog{font-size:13px;line-height:1.5;margin-top:6px;color:#cbbd9f}#dLog i{color:#ff9a7a;font-style:normal}
+#devMarks{position:fixed;inset:0;pointer-events:none;z-index:40}
+#devMarks div{position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,.6);border:1px solid rgba(217,164,65,.5);border-radius:6px;padding:1px 6px;font-size:13px;white-space:nowrap;color:#ffe2a8;text-align:center}
+#devMarks small{display:block;color:#a3957c;font-size:11px}
+#devFps{position:fixed;left:10px;top:8px;z-index:41;color:#8f8;font:13px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
 #nogl{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:20px}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div id="vgn"></div>
 <div id="nogl" hidden><div><div class="logo">Битва <span>лошков</span></div>Браузер не поддерживает WebGL2. Открой игру в свежем Chrome, Edge или Firefox на компьютере.</div></div>
 
 <div id="hud" hidden>
@@ -144,7 +167,7 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
       <div class="sub">Готический дезматч</div>
       <button class="big" id="mGo">В бой</button>
       <div class="row" id="mPause" hidden><button class="btn" id="mVote">Голосовать за смену карты</button><button class="btn" id="mRestart">Выйти в главное меню</button></div>
-      <div class="row"><button class="btn" id="mFull">⛶ На весь экран</button></div>
+      <div class="row"><button class="btn" id="mFull">⛶ На весь экран</button><button class="btn" id="mDev">🛠 Режим разработчика (F2)</button></div>
       <p class="note">Сейчас — тренировка с ботами. Сетевая игра с Лошками и монеты за убийства живых игроков — следующим обновлением. Только для компьютера.</p>
       <div class="card" style="margin-top:16px">
         <h3>Управление</h3>
@@ -182,6 +205,7 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
 </div>
 <script>
 "use strict";
+const DEVF = { god: false, noFire: false, freeze: false };
 // ═══ Битва лошков — общие утилиты ═══
 const PI = Math.PI, TAU = PI * 2, D2R = PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -285,14 +309,26 @@ precision highp float; precision highp sampler2DArray;
 in vec3 vPos; in vec3 vN; in vec2 vUV; in float vLayer; in vec3 vTint; in vec2 vMat;
 uniform sampler2DArray uTex;
 uniform vec3 uAmbTop, uAmbBot, uSunDir, uSunCol, uFogCol, uEye, uMulCol, uEmAdd;
-uniform float uFogD, uAlpha, uAlphaCut;
+uniform float uFogD, uAlpha, uAlphaCut, uBump;
 uniform int uNL; uniform vec4 uLP[${MAXL}]; uniform vec3 uLC[${MAXL}];
 out vec4 o;
+float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
+vec3 tone(vec3 c){ c *= 1.08; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); float l = lum(c); return mix(vec3(l)*vec3(1.06,.97,.86), c, .9); }
+// рельеф из яркости текстуры (без касательных)
+vec3 bump(vec3 N, float h0){
+  vec2 dx = dFdx(vUV), dy = dFdy(vUV);
+  float hx = lum(texture(uTex, vec3(vUV+dx, vLayer), 1.5).rgb) - h0, hy = lum(texture(uTex, vec3(vUV+dy, vLayer), 1.5).rgb) - h0;
+  vec3 px = dFdx(vPos), py = dFdy(vPos), r1 = cross(py, N), r2 = cross(N, px);
+  float det = dot(px, r1); if (abs(det) < 1e-9) return N;
+  vec3 g = sign(det) * (hx * r1 + hy * r2);
+  return normalize(abs(det) * N - g * uBump);
+}
 void main(){
   vec4 t = texture(uTex, vec3(vUV, vLayer));
   if (t.a < uAlphaCut) discard;
   vec3 base = t.rgb * vTint * uMulCol;
   vec3 n = normalize(vN);
+  if (uBump > 0. && vMat.x < .5) n = bump(n, lum(texture(uTex, vec3(vUV, vLayer), 1.5).rgb));
   vec3 V = normalize(uEye - vPos);
   vec3 l = mix(uAmbBot, uAmbTop, n.y*.5+.5);
   float sd = max(dot(n, -uSunDir), 0.);
@@ -309,7 +345,7 @@ void main(){
   if (vMat.y>0.) { vec3 H = normalize(-uSunDir+V); spec += uSunCol*pow(max(dot(n,H),0.), 40.)*vMat.y; }
   vec3 c = base*l + spec + base*vMat.x*1.6 + uEmAdd;
   float fd = length(vPos-uEye)*uFogD; float f = 1. - exp(-fd*fd);
-  o = vec4(mix(c, uFogCol, f), t.a*uAlpha);
+  o = vec4(tone(mix(c, uFogCol, f)), t.a*uAlpha);
 }`;
 
 const VS_SKY = `#version 300 es
@@ -336,6 +372,7 @@ void main(){
     float band = exp(-pow((y-.38-a*.08)*12.,2.));
     c += vec3(.08,.75,.5)*band*uAurora*.5*(.6+.4*sin(d.x*30.+uTime*.6));
   }
+  c *= 1.15; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
   o = vec4(c,1.);
 }`;
 
@@ -362,6 +399,8 @@ class Renderer {
     this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
     // единичный куб (−0.5..0.5) для частей моделей
     this.cube = this.meshFromArrays(cubeArrays());
+    this.shapes = { b: this.cube };
+    for (const [k, g] of Object.entries(shapeGeos())) this.shapes[k] = this.meshFromArrays(g);
     // полноэкранный треугольник
     this.skyVao = gl.createVertexArray(); gl.bindVertexArray(this.skyVao);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -462,7 +501,7 @@ class Renderer {
   }
   resetDraw() {
     const gl = this.gl, u = this.u.m;
-    gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uAlphaCut, 0.5); gl.uniform3f(u.uMulCol, 1, 1, 1); gl.uniform3f(u.uEmAdd, 0, 0, 0);
+    gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uAlphaCut, 0.5); gl.uniform3f(u.uMulCol, 1, 1, 1); gl.uniform3f(u.uEmAdd, 0, 0, 0); gl.uniform1f(u.uBump, 0.7);
     gl.uniformMatrix4fv(u.uModel, false, M4.ident());
   }
   drawMesh(m, model) {
@@ -470,13 +509,13 @@ class Renderer {
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }
   // кубик-деталь: layer, tint[3], em, spec
-  drawBox(model, layer, tint, em = 0, spec = 0, opt) {
-    const gl = this.gl, u = this.u.m;
-    gl.bindVertexArray(this.cube.vao);
+  drawBox(model, layer, tint, em = 0, spec = 0, opt, shape) {
+    const gl = this.gl, u = this.u.m, mesh = (shape && this.shapes[shape]) || this.cube;
+    gl.bindVertexArray(mesh.vao);
     gl.vertexAttrib1f(3, layer); gl.vertexAttrib3f(4, tint[0], tint[1], tint[2]); gl.vertexAttrib2f(5, em, spec);
     if (opt) { gl.uniform1f(u.uAlpha, opt.alpha ?? 1); if (opt.mul) gl.uniform3fv(u.uMulCol, opt.mul); if (opt.emAdd) gl.uniform3fv(u.uEmAdd, opt.emAdd); }
     gl.uniformMatrix4fv(u.uModel, false, model);
-    gl.drawElements(gl.TRIANGLES, this.cube.count, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     if (opt) { gl.uniform1f(u.uAlpha, 1); gl.uniform3f(u.uMulCol, 1, 1, 1); gl.uniform3f(u.uEmAdd, 0, 0, 0); }
   }
   // частицы: verts Float32Array (по 10 float), add — аддитивные
@@ -502,6 +541,46 @@ function cubeArrays() {
   const g = new Geo();
   g.box([-0.5, -0.5, -0.5], [0.5, 0.5, 0.5], 0, [1, 1, 1], 0, 0, null);
   return { pos: g.pos, n: g.n, uv: g.uv, idx: g.idx }; // слой/цвет задаются константами
+}
+
+// низкополигональные формы (единичный размер, центр в 0): c — цилиндр по Y, t — сужающийся книзу,
+// s — сфера, f — трапеция (уже снизу), F — шире снизу, z — цилиндр по Z
+function shapeGeos() {
+  const out = {};
+  const cyl = (n, rt, rb, axisZ) => {
+    const g = new Geo(), P = (a, r, y) => { const x = Math.cos(a) * r * 0.5, z = Math.sin(a) * r * 0.5; return axisZ ? [x, z, -y] : [x, y, z]; };
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU;
+      const p = [P(a0, rb, -0.5), P(a1, rb, -0.5), P(a1, rt, 0.5), P(a0, rt, 0.5)];
+      const nm = vnorm(vcross(vsub(p[1], p[0]), vsub(p[3], p[0])));
+      const out2 = vnorm(axisZ ? [Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0] : [Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2)]);
+      quadAuto(g, p, vdot(nm, out2) < 0 ? vscale(nm, -1) : nm, 0, [1, 1, 1], 0, null, [[i / n, 1], [(i + 1) / n, 1], [(i + 1) / n, 0], [i / n, 0]]);
+      const top = axisZ ? [0, 0, -1] : [0, 1, 0], bot = vscale(top, -1);
+      triAuto(g, [P(0, 0, 0.5), P(a0, rt, 0.5), P(a1, rt, 0.5)], top, 0, [1, 1, 1], 0, () => [0.5, 0.5]);
+      triAuto(g, [P(0, 0, -0.5), P(a1, rb, -0.5), P(a0, rb, -0.5)], bot, 0, [1, 1, 1], 0, () => [0.5, 0.5]);
+    }
+    return { pos: g.pos, n: g.n, uv: g.uv, idx: g.idx };
+  };
+  out.c = cyl(8, 1, 1); out.t = cyl(8, 1, 0.72); out.z = cyl(8, 1, 1, true); out.k = cyl(8, 0.55, 1);
+  // сфера 8×6 с плоскими гранями
+  { const g = new Geo(), la = 6, lo = 8, P = (i, j) => { const th = (i / la) * PI, ph = (j / lo) * TAU; return [Math.sin(th) * Math.cos(ph) * 0.5, Math.cos(th) * 0.5, Math.sin(th) * Math.sin(ph) * 0.5]; };
+    for (let i = 0; i < la; i++) for (let j = 0; j < lo; j++) {
+      const p = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)], c = vscale(vadd(vadd(p[0], p[1]), vadd(p[2], p[3])), 0.25), nm = vnorm(c);
+      if (i === 0) triAuto(g, [p[0], p[2], p[3]], nm, 0, [1, 1, 1], 0, () => [j / lo, 0]);
+      else if (i === la - 1) triAuto(g, [p[0], p[1], p[2]], nm, 0, [1, 1, 1], 0, () => [j / lo, 1]);
+      else quadAuto(g, p, nm, 0, [1, 1, 1], 0, null, [[j / lo, i / la], [(j + 1) / lo, i / la], [(j + 1) / lo, (i + 1) / la], [j / lo, (i + 1) / la]]);
+    }
+    out.s = { pos: g.pos, n: g.n, uv: g.uv, idx: g.idx }; }
+  // трапеции
+  const fr = (kt, kb) => {
+    const g = new Geo(), T0 = [[-0.5 * kt, 0.5, -0.5 * kt], [0.5 * kt, 0.5, -0.5 * kt], [0.5 * kt, 0.5, 0.5 * kt], [-0.5 * kt, 0.5, 0.5 * kt]], B0 = T0.map(([x, , z]) => [(x / kt) * kb, -0.5, (z / kt) * kb]);
+    const UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, p = [B0[i], B0[j], T0[j], T0[i]], m = vscale(vadd(vadd(p[0], p[1]), vadd(p[2], p[3])), 0.25); let nm = vnorm(vcross(vsub(p[1], p[0]), vsub(p[3], p[0]))); if (vdot(nm, m) < 0) nm = vscale(nm, -1); quadAuto(g, p, nm, 0, [1, 1, 1], 0, null, UV); }
+    quadAuto(g, T0, [0, 1, 0], 0, [1, 1, 1], 0, null, UV); quadAuto(g, B0, [0, -1, 0], 0, [1, 1, 1], 0, null, UV);
+    return { pos: g.pos, n: g.n, uv: g.uv, idx: g.idx };
+  };
+  out.f = fr(1, 0.78); out.F = fr(0.72, 1);
+  return out;
 }
 
 // ── сборщик геометрии ──
@@ -572,7 +651,8 @@ function makeTextures() {
     const id = hash2(bx % (TS / bw), row, seed);
     const n = N(x, y, 16, seed) * 0.6 + N(x, y, 64, seed + 3, 2) * 0.4;
     if (edge < 2) { const m = mortar * (0.7 + n * 0.5); return [C(m), C(m * 0.97), C(m * 0.92)]; }
-    let k = (0.72 + id * 0.4) * (0.75 + n * 0.5) * (edge < 4 ? 0.82 : 1);
+    const grime = 0.78 + 0.32 * N(x * 0.6, y * 0.12, 8, seed + 5, 3), chip = hash2(Math.floor(x / 6), Math.floor(y / 6), seed + 7) > 0.93 && edge < 7 ? 0.6 : 1;
+    let k = (0.74 + id * 0.32) * (0.72 + n * 0.5) * (edge < 4 ? 0.78 : 1) * grime * chip;
     let r = base[0] * k, g = base[1] * k, b = base[2] * k;
     if (moss) { const mm = clamp((N(x, y, 8, seed + 9) - 0.48) * 4, 0, 1) * (ly > rh * 0.55 ? 1 : 0.4); r = lerp(r, 50, mm); g = lerp(g, 75, mm); b = lerp(b, 35, mm); }
     return [C(r), C(g), C(b)];
@@ -673,10 +753,11 @@ function makeTextures() {
     return [C(120 * k), C(175 * k), C(215 * k)];
   });
   L[T.TILE] = pix((x, y) => {
-    const s = 64, dark = (Math.floor(x / s) + Math.floor(y / s)) % 2, n = N(x, y, 8, 201, 4), vein = Math.abs(N(x, y, 4, 202, 3) - 0.5) < 0.02 ? 0.75 : 1;
-    const lx = x % s, ly = y % s, edge = Math.min(lx, s - 1 - lx, ly, s - 1 - ly) < 1.5 ? 0.6 : 1;
-    const b = dark ? 40 + n * 25 : 175 + n * 45, k = vein * edge;
-    return [C(b * k), C(b * 0.97 * k), C(b * 0.93 * k)];
+    const sz = 64, dark = (Math.floor(x / sz) + Math.floor(y / sz)) % 2, n = N(x, y, 8, 201, 4), vein = Math.abs(N(x, y, 4, 202, 3) - 0.5) < 0.02 ? 0.8 : 1;
+    const lx = x % sz, ly = y % sz, edge = Math.min(lx, sz - 1 - lx, ly, sz - 1 - ly), grime = 0.75 + 0.3 * N(x, y, 4, 203, 3);
+    if (edge < 2) return [22, 20, 18];
+    const b = (dark ? 52 + n * 20 : 104 + n * 34) * vein * grime * (edge < 4 ? 0.85 : 1);
+    return [C(b * 1.04), C(b * 0.96), C(b * 0.86)];
   });
   L[T.ROSE] = (() => {
     const c = canvas(), g = c.getContext("2d"); g.fillStyle = "#141210"; g.fillRect(0, 0, TS, TS);
@@ -1568,6 +1649,7 @@ class Game {
   damage(v, a, amount, k) {
     if (v.dead || amount <= 0) return;
     if (v.protect > 0 && !k.fall) return;
+    if (v.local && DEVF.god) return;
     amount = Math.round(amount);
     let take = amount;
     if (!k.noArmor && v.armor > 0) { const save = Math.min(v.armor, Math.ceil(amount * 0.66)); v.armor -= save; take -= save; }
@@ -1684,6 +1766,8 @@ class Bot {
       if (!this.target && p.cur === "knife") this.pickWeapon(15);
     }
     if (this.react > 0) this.react -= dt;
+    if (DEVF.noFire) { inp.fire = false; inp.gren = false; }
+    if (DEVF.freeze) { inp.f = 0; inp.s = 0; inp.jump = false; }
   }
   perceive() {
     const p = this.p, g = this.g, eye = p.eye, f = dirFrom(p.yaw, 0);
@@ -2006,21 +2090,42 @@ const SK = {};
     ["head", -0.07, 0.2, -0.145, 0.07, 0.07, 0.01, T.GLASS, [1, 0.6, 0.3], 1.2], ["head", 0.07, 0.2, -0.145, 0.07, 0.07, 0.01, T.GLASS, [1, 0.6, 0.3], 1.2],
     ["head", 0, 0.33, 0, 0.5, 0.03, 0.5, T.LEATHER, [0.06, 0.06, 0.06]], ["head", 0, 0.43, 0, 0.3, 0.2, 0.3, T.LEATHER, [0.06, 0.06, 0.06]],
   ];
+  // формы деталей: округлые бойцы вместо кубиков
+  for (const [id, parts] of Object.entries(SK)) {
+    let headDone = false;
+    for (const q of parts) {
+      const [bone, , , , sx, sy] = q; let sh = "b";
+      if ((bone === "legL" || bone === "legR") && sy >= 0.5) sh = "t";
+      else if ((bone === "armL" || bone === "armR") && sy >= 0.3) sh = "t";
+      else if ((bone === "armL" || bone === "armR") && q[7] === T.SKIN) sh = "s";
+      else if (bone === "root" && sy > 0.5) sh = "F";
+      else if (bone === "torso" && sx >= 0.45 && sy >= 0.5 && q[3] === 0) sh = "f";
+      else if (bone === "torso" && sy <= 0.12 && sx >= 0.5) sh = "c";
+      else if (bone === "torso" && Math.abs(q[1]) > 0.25 && sy <= 0.15) sh = "s";
+      else if (bone === "head" && !headDone) { sh = id === "knight" ? "c" : "s"; headDone = true; }
+      else if (bone === "head" && id === "monk" && sx > 0.3) sh = "s";
+      else if (bone === "head" && id === "exec" && sy >= 0.14 && sx >= 0.18) sh = "k";
+      else if (bone === "head" && id === "plague" && sx >= 0.3) sh = "c";
+      else if (bone === "head" && id === "plague" && q[6] >= 0.2) sh = "z";
+      q[11] = sh;
+    }
+  }
 })();
 
 // оружие: [cx,cy,cz, sx,sy,sz, layer, col, em, spec]; ствол смотрит в -Z; muzzle — точка вылета
 const GUNS = {
-  knife: { parts: [[0, 0, -0.17, 0.012, 0.05, 0.24, T.METAL, [1.4, 1.4, 1.45], 0.3, 1], [0, 0.012, -0.17, 0.014, 0.012, 0.22, T.METAL, [0.9, 0.9, 0.95], 0.15, 1], [0, 0, -0.045, 0.024, 0.11, 0.024, T.GOLD, [1, 1, 1], 0, 0.6], [0, 0, 0.035, 0.032, 0.038, 0.12, T.LEATHER, [0.25, 0.15, 0.1]]], muzzle: [0, 0, -0.3] },
+  knife: { parts: [[0, 0, -0.15, 0.012, 0.05, 0.2, T.WHITE, [0.62, 0.64, 0.68], 0.05, 1], [0, 0.012, -0.17, 0.014, 0.012, 0.22, T.METAL, [0.9, 0.9, 0.95], 0.15, 1], [0, 0, -0.045, 0.024, 0.11, 0.024, T.GOLD, [1, 1, 1], 0, 0.6], [0, 0, 0.035, 0.032, 0.038, 0.12, T.LEATHER, [0.25, 0.15, 0.1]]], muzzle: [0, 0, -0.3] },
   rifle: { parts: [[0, 0.05, -0.15, 0.07, 0.12, 0.5, T.METAL, [0.38, 0.38, 0.42], 0, 0.5], [0, 0.08, -0.56, 0.035, 0.035, 0.36, T.METAL, [0.25, 0.25, 0.28], 0, 0.6], [0, 0.03, 0.24, 0.06, 0.12, 0.3, T.WOOD, [0.9, 0.75, 0.6]], [0, -0.09, -0.22, 0.05, 0.2, 0.08, T.METAL, [0.3, 0.3, 0.32]], [0, -0.07, 0.02, 0.05, 0.14, 0.06, T.WOOD, [0.7, 0.55, 0.45]], [0, 0.14, -0.08, 0.02, 0.04, 0.07, T.METAL, [0.2, 0.2, 0.2]], [0, 0.113, -0.15, 0.074, 0.01, 0.44, T.GOLD, [1, 1, 1], 0, 0.7], [0, 0.06, -0.33, 0.09, 0.08, 0.12, T.WOOD, [0.8, 0.62, 0.5]]], muzzle: [0, 0.08, -0.76] },
   shotgun: { parts: [[-0.024, 0.07, -0.42, 0.045, 0.045, 0.62, T.METAL, [0.35, 0.35, 0.38], 0, 0.6], [0.024, 0.07, -0.42, 0.045, 0.045, 0.62, T.METAL, [0.35, 0.35, 0.38], 0, 0.6], [0, 0.03, -0.3, 0.1, 0.06, 0.26, T.WOOD, [0.85, 0.65, 0.5]], [0, 0.04, -0.04, 0.09, 0.11, 0.2, T.METAL, [0.5, 0.45, 0.4], 0, 0.5], [0, 0.005, 0.22, 0.075, 0.13, 0.32, T.WOOD, [0.75, 0.55, 0.42]], [0, 0.07, -0.73, 0.1, 0.06, 0.02, T.GOLD, [1, 1, 1], 0, 0.6]], muzzle: [0, 0.07, -0.76] },
   rocket: { parts: [[0, 0.07, -0.2, 0.17, 0.17, 0.9, T.METAL, [0.35, 0.42, 0.33], 0, 0.4], [0, 0.07, -0.67, 0.22, 0.22, 0.08, T.GOLD, [1, 1, 1], 0, 0.6], [0, 0.07, -0.72, 0.13, 0.13, 0.02, T.WHITE, [0.3, 1, 0.5], 2.2], [0, 0.07, 0.27, 0.2, 0.2, 0.06, T.GOLD, [0.8, 0.8, 0.8], 0, 0.5], [0, -0.08, -0.02, 0.05, 0.15, 0.06, T.WOOD, [0.6, 0.45, 0.35]], [0.1, 0.12, -0.25, 0.04, 0.06, 0.12, T.METAL, [0.2, 0.2, 0.2]], [0, 0.07, -0.42, 0.18, 0.06, 0.04, T.WHITE, [0.3, 1, 0.5], 1.2]], muzzle: [0, 0.07, -0.75] },
   sniper: { parts: [[0, 0.06, -0.62, 0.03, 0.03, 0.72, T.METAL, [0.25, 0.25, 0.28], 0, 0.6], [0, 0.04, -0.12, 0.07, 0.1, 0.46, T.METAL, [0.3, 0.3, 0.33], 0, 0.5], [0, 0.14, -0.12, 0.06, 0.06, 0.34, T.METAL, [0.15, 0.15, 0.17], 0, 0.7], [0, 0.14, -0.295, 0.048, 0.048, 0.01, T.WHITE, [0.4, 0.7, 1], 1.5], [0, 0.0, 0.26, 0.06, 0.15, 0.34, T.WOOD, [0.6, 0.42, 0.3]], [0.05, 0.07, 0.03, 0.05, 0.02, 0.02, T.METAL, [0.6, 0.6, 0.6]], [0, -0.07, 0.04, 0.05, 0.13, 0.06, T.WOOD, [0.55, 0.4, 0.3]], [0, 0.06, -0.99, 0.045, 0.045, 0.06, T.GOLD, [1, 1, 1], 0, 0.6]], muzzle: [0, 0.06, -1.02] },
 };
+for (const g of Object.values(GUNS)) for (const q of g.parts) { const [, , , sx, sy, sz] = q; q[10] = Math.abs(sx - sy) < 0.021 && (sz >= 2.5 * sx || sz < sx) ? "z" : "b"; }
 const AMMO_COL = { rifle: [1, 0.85, 0.5], shotgun: [1, 0.5, 0.4], rocket: [0.55, 1, 0.55], sniper: [0.55, 0.75, 1] };
 
 function partM(base, c, s, rot) { return rot ? chain(base, M4.trans(c[0], c[1], c[2]), rot, M4.scale(s[0], s[1], s[2])) : chain(base, M4.trans(c[0], c[1], c[2]), M4.scale(s[0], s[1], s[2])); }
 function drawGun(R, w, base, opt) {
-  for (const q of GUNS[w].parts) R.drawBox(partM(base, [q[0], q[1], q[2]], [q[3], q[4], q[5]]), q[6], q[7], q[8] || 0, q[9] || 0, opt);
+  for (const q of GUNS[w].parts) R.drawBox(partM(base, [q[0], q[1], q[2]], [q[3], q[4], q[5]]), q[6], q[7], q[8] || 0, q[9] || 0, opt, q[10]);
 }
 
 // матрица корня персонажа и костей
@@ -2053,7 +2158,7 @@ function charBones(p, t) {
 }
 function drawChar(R, p, t, opt) {
   const B = charBones(p, t), parts = SK[p.skin] || SK.knight;
-  for (const q of parts) R.drawBox(partM(B[q[0]], [q[1], q[2], q[3]], [q[4], q[5], q[6]]), q[7], q[8], q[9] || 0, q[10] || 0, opt);
+  for (const q of parts) R.drawBox(partM(B[q[0]], [q[1], q[2], q[3]], [q[4], q[5], q[6]]), q[7], q[8], q[9] || 0, q[10] || 0, opt, q[11]);
   if (!p.dead) drawGun(R, p.cur, chain(B.armR, M4.trans(0, -0.55, -0.02), M4.rotX(-PI / 2)), opt);
   return B;
 }
@@ -2069,12 +2174,12 @@ function drawItem(R, it, t) {
   if (k === "weapon") drawGun(R, d.w, chain(base, M4.scale(1.3, 1.3, 1.3), M4.trans(0, 0, 0.15)));
   else if (k === "ammo") { R.drawBox(chain(base, M4.scale(0.42, 0.3, 0.3)), T.CRATE, AMMO_COL[d.w]); R.drawBox(chain(base, M4.trans(0, 0.16, 0), M4.scale(0.2, 0.03, 0.2)), T.WHITE, AMMO_COL[d.w], 1.2); }
   else if (k === "health") {
-    if (it.type === "mega") { R.drawBox(chain(base, M4.rotX(PI / 4), M4.rotZ(PI / 4), M4.scale(0.42, 0.42, 0.42)), T.WHITE, [0.3, 0.6, 1], 1.3, 1); R.drawBox(chain(base, M4.scale(0.2, 0.2, 0.2)), T.WHITE, [0.8, 0.95, 1], 2.5); }
+    if (it.type === "mega") { R.drawBox(chain(base, M4.rotX(PI / 4), M4.rotZ(PI / 4), M4.scale(0.42, 0.42, 0.42)), T.WHITE, [0.3, 0.6, 1], 1.3, 1); R.drawBox(chain(base, M4.scale(0.24, 0.24, 0.24)), T.WHITE, [0.8, 0.95, 1], 2.5, 0, null, "s"); }
     else { const s = it.type === "h50" ? 0.5 : 0.36; R.drawBox(chain(base, M4.scale(s, s * 0.6, s * 0.7)), T.MEDKIT, [1, 1, 1], 0.15); }
   } else if (k === "armor") {
     if (it.type === "shard") R.drawBox(chain(base, M4.rotZ(PI / 4), M4.scale(0.16, 0.16, 0.06)), T.METAL, [0.6, 0.9, 0.4], 0.8, 1);
     else { const c = it.type === "ar100" ? [0.9, 0.25, 0.2] : [0.95, 0.8, 0.3]; R.drawBox(chain(base, M4.scale(0.5, 0.55, 0.22)), T.METAL, c, 0.25, 1); R.drawBox(chain(base, M4.trans(-0.3, 0.22, 0), M4.scale(0.18, 0.14, 0.26)), T.METAL, c, 0.25, 1); R.drawBox(chain(base, M4.trans(0.3, 0.22, 0), M4.scale(0.18, 0.14, 0.26)), T.METAL, c, 0.25, 1); }
-  } else if (k === "gren") { R.drawBox(chain(base, M4.scale(0.17, 0.2, 0.17)), T.METAL, [0.3, 0.35, 0.3], 0, 0.5); R.drawBox(chain(base, M4.trans(0, 0.13, 0), M4.scale(0.06, 0.06, 0.06)), T.GOLD, [1, 1, 1]); }
+  } else if (k === "gren") { R.drawBox(chain(base, M4.scale(0.19, 0.22, 0.19)), T.METAL, [0.3, 0.35, 0.3], 0, 0.5, null, "s"); R.drawBox(chain(base, M4.trans(0, 0.13, 0), M4.scale(0.06, 0.06, 0.06)), T.GOLD, [1, 1, 1]); }
   else if (k === "power") {
     const c = POWER_COL[d.p];
     R.drawBox(chain(base, M4.trans(0, 0.15, 0), M4.rotX(t * 1.3), M4.rotZ(PI / 4), M4.scale(0.42, 0.42, 0.42)), T.RUNE, c, 1.4, 0);
@@ -2087,7 +2192,7 @@ const POWER_NAME = { quad: "Ярость", invis: "Невидимость", hast
 // ── оружие в руках (вид от первого лица) ──
 function drawViewModel(R, p, cam, vmState, t) {
   const gl = R.gl, w = p.cur, W = WEAPONS[w];
-  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(R.u.m.uBump, 0.3);
   const proj = M4.persp(62 * D2R, R.aspect, 0.01, 10);
   R.setVP(M4.mul(proj, cam.view.m));
   const cw = M4.camWorld(cam.eye, cam.view);
@@ -2102,7 +2207,7 @@ function drawViewModel(R, p, cam, vmState, t) {
     const sw = p.anim.swing; if (sw > 0) { const k = Math.sin((1 - sw) * PI); ry = 0.95 - k * 1.7; rx = 0.3 - k * 0.3; rz = 0.15 - k * 0.6; x -= k * 0.16; z -= k * 0.08; }
   }
   if (p.scoped) return; // в оптике оружие не видно
-  const local = chain(M4.trans(x, y, z), M4.rotY(ry), M4.rotX(rx), M4.rotZ(rz), w === "knife" ? M4.scale(1.0, 1.0, 1.0) : M4.scale(0.66, 0.66, 0.66));
+  const local = chain(M4.trans(x, y, z), M4.rotY(ry), M4.rotX(rx), M4.rotZ(rz), w === "knife" ? M4.scale(0.8, 0.8, 0.8) : M4.scale(0.66, 0.66, 0.66));
   const base = M4.mul(cw, local);
   const inv = p.pw.invis > 0, opt = inv ? { alpha: 0.25 } : p.pw.quad > 0 ? { emAdd: [0.25, 0.02, 0.02] } : null;
   if (inv) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
@@ -2110,9 +2215,9 @@ function drawViewModel(R, p, cam, vmState, t) {
   // руки
   const glove = (SK[p.skin] || SK.knight).find((q) => q[0] === "armR" && q[7] !== T.SKIN) || ["", 0, 0, 0, 0, 0, 0, T.CLOTH, [0.3, 0.3, 0.3]];
   const handC = (SK[p.skin] || SK.knight).find((q) => q[0] === "armR" && q[7] === T.SKIN) || [0, 0, 0, 0, 0, 0, 0, 0, [0.8, 0.6, 0.5]];
-  R.drawBox(partM(base, [0, -0.07, 0.04], [0.065, 0.085, 0.1]), T.SKIN, handC[8], 0, 0, opt);
-  R.drawBox(partM(base, [0.02, -0.13, 0.2], [0.09, 0.09, 0.3]), glove[7], glove[8], 0, 0, opt);
-  if (w !== "knife") { R.drawBox(partM(base, [0, 0.0, w === "rocket" ? -0.35 : -0.3], [0.08, 0.07, 0.1]), T.SKIN, handC[8], 0, 0, opt); R.drawBox(partM(base, [-0.12, -0.08, -0.12], [0.08, 0.08, 0.38], M4.rotY(-0.6)), glove[7], glove[8], 0, 0, opt); }
+  R.drawBox(partM(base, [0, -0.07, 0.04], [0.07, 0.09, 0.11]), T.SKIN, handC[8], 0, 0, opt, "s");
+  R.drawBox(partM(base, [0.02, -0.13, 0.2], [0.095, 0.095, 0.32]), glove[7], glove[8], 0, 0, opt, "z");
+  if (w !== "knife") { R.drawBox(partM(base, [0, 0.0, w === "rocket" ? -0.35 : -0.3], [0.085, 0.075, 0.1]), T.SKIN, handC[8], 0, 0, opt, "s"); R.drawBox(partM(base, [-0.12, -0.08, -0.12], [0.085, 0.085, 0.38], M4.rotY(-0.6)), glove[7], glove[8], 0, 0, opt, "z"); }
   // вспышка выстрела
   if (s.flash > 0 && w !== "knife") {
     const m = GUNS[w].muzzle, sz = (w === "shotgun" || w === "rocket" ? 0.22 : 0.15) * (0.7 + Math.random() * 0.6), rr = Math.random() * PI;
@@ -2247,7 +2352,8 @@ const SND_CFG = {
 };
 
 class Sfx {
-  constructor() { this.ctx = null; this.vol = lsGet("bl_vol", 0.7); this.world = null; this.lp = [0, 0, 0]; this.voices = 0; }
+  constructor() { this.ctx = null; this.vol = lsGet("bl_vol", 0.7); this.world = null; this.lp = [0, 0, 0]; this.voices = 0; this.tune = lsGet("bl_snd", {}); this.onPlay = null; }
+  setTune(name, t) { if (t) this.tune[name] = t; else delete this.tune[name]; lsSet("bl_snd", this.tune); }
   init() {
     if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -2278,19 +2384,21 @@ class Sfx {
     else { L.setPosition(...cam.eye); L.setOrientation(f[0], f[1], f[2], u[0], u[1], u[2]); }
   }
   // pos = null — звук «у себя в голове» (свои выстрелы, интерфейс)
-  play(name, pos, gain = 1) {
+  play(name, pos, gain = 1, who = "", o = {}) {
     if (!this.ctx || this.vol <= 0 || !this.bufs || !this.bufs[name]) return;
-    const c = this.ctx, cfg = SND_CFG[name] || [0.5, 30]; let g = cfg[0] * gain;
-    let dist = 0, occl = false;
+    const c = this.ctx, cfg = SND_CFG[name] || [0.5, 30], tn = this.tune[name] || {}; let g = cfg[0] * gain * (tn.vol ?? 1);
+    let dist = 0, occl = !!o.occl;
     if (pos) {
       dist = vdist(pos, this.lp);
-      if (cfg[1] && dist > cfg[1]) return;
-      if (this.world && dist > 2) occl = !this.world.los(this.lp, pos);
+      if (cfg[1] && dist > cfg[1] && !o.force) return;
+      if (this.world && dist > 2 && !occl) occl = !this.world.los(this.lp, pos);
     }
+    if (this.onPlay) this.onPlay({ name, pos, who, dist, occl, t: performance.now() });
     if (this.voices > 48 && (dist > 15 || g < 0.4)) return;
-    const src = c.createBufferSource(); src.buffer = pick(this.bufs[name]); src.playbackRate.value = 1 + rand(-0.05, 0.05);
+    const src = c.createBufferSource(); src.buffer = pick(this.bufs[name]); src.playbackRate.value = (1 + rand(-0.05, 0.05)) * (tn.pitch ?? 1);
     const gn = c.createGain(); gn.gain.value = g * (occl ? 0.55 : 1);
     src.connect(gn); let tail = gn;
+    if (tn.bright && tn.bright < 19000) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = tn.bright; tail.connect(f); tail = f; }
     if (pos) {
       // даль и стены «съедают» верха
       const cut = Math.max(occl ? 650 : 1400, 20000 * Math.exp(-dist / (occl ? 12 : 32)));
@@ -2381,7 +2489,7 @@ function wire(g) {
   const posOf = (p) => (isMe(p) ? null : p.center);
   g.on("shot", (e) => {
     const p = e.p, local = isMe(p);
-    sfx.play(e.w === "knife" ? (e.hit && e.hit.player ? "stab" : "knife") : e.w, local ? null : p.eye);
+    sfx.play(e.w === "knife" ? (e.hit && e.hit.player ? "stab" : "knife") : e.w, local ? null : p.eye, 1, p.name);
     if (e.w === "knife") return;
     if (local) { vm.flash = 0.05; shakeV = Math.max(shakeV, e.w === "shotgun" || e.w === "rocket" ? 0.25 : e.w === "sniper" ? 0.35 : 0.06); }
     const mz = local ? vadd(p.eye, vadd(vscale(dirFrom(p.yaw, p.pitch), 0.6), vadd(vscale([Math.cos(p.yaw), 0, -Math.sin(p.yaw)], 0.18), [0, -0.16, 0]))) : muzzleWorld(p);
@@ -2393,7 +2501,7 @@ function wire(g) {
       for (const h of e.hits) {
         const ab = vsub(h.end, e.origin || p.eye), l2 = vdot(ab, ab); if (!l2) continue;
         const t = clamp(vdot(vsub(eye, e.origin || p.eye), ab) / l2, 0, 1), cp = vadd(e.origin || p.eye, vscale(ab, t));
-        if (t > 0.05 && t < 0.98 && vdist(cp, eye) < 2.2 && !(h.hit && h.hit.player === me)) { sfx.play("whiz", cp); break; }
+        if (t > 0.05 && t < 0.98 && vdist(cp, eye) < 2.2 && !(h.hit && h.hit.player === me)) { sfx.play("whiz", cp, 1, p.name); break; }
       }
     }
     if (e.hits) for (const h of e.hits) {
@@ -2403,13 +2511,13 @@ function wire(g) {
   });
   g.on("impact", (e) => {
     if (e.w === "knife") { sfx.play("impact", e.pos, 0.6); fx.sparks(e.pos, e.n); return; }
-    fx.sparks(e.pos, e.n); fx.decal(e.pos, e.n, 0.07, T.HOLE, [1, 1, 1], 40); if (Math.random() < 0.4) sfx.play("impact", e.pos);
+    fx.sparks(e.pos, e.n); fx.decal(e.pos, e.n, 0.07, T.HOLE, [1, 1, 1], 40); if (Math.random() < 0.4) sfx.play("impact", e.pos, 1, "пуля");
   });
   g.on("dmg", (e) => {
     const v = e.victim;
     if (e.w !== "fall" && e.pos) fx.blood(e.pos, e.dir ? vscale(e.dir, 1) : null, e.amount > 50 ? 16 : 7, e.amount > 50);
     if (e.pos && e.dir && e.w !== "fall") { const h = game.world.ray(e.pos, e.dir, 3); if (h && Math.random() < 0.7) fx.decal(vadd(e.pos, vscale(e.dir, h.t)), h.n, rand(0.3, 0.6), T.BLOOD, [0.8, 0.8, 0.8], 90); }
-    if (!v.painT || timeS - v.painT > 0.35) { v.painT = timeS; if (v.hp > 0) sfx.play("pain", posOf(v)); }
+    if (!v.painT || timeS - v.painT > 0.35) { v.painT = timeS; if (v.hp > 0) sfx.play("pain", posOf(v), 1, v.name); }
     if (isMe(v)) {
       dmgFlash = Math.min(1, dmgFlash + e.amount / 60); shakeV = Math.max(shakeV, Math.min(0.6, e.amount / 80));
       if (e.attacker && e.attacker !== me) showDirHit(e.attacker.pos);
@@ -2418,7 +2526,7 @@ function wire(g) {
   g.on("dmgNum", (e) => { if (isMe(e.attacker) && e.victim !== me) { dmgNumber(e.pos || e.victim.center, e.amount, e.zone === "head"); sfx.play(e.zone === "head" ? "head" : "hit"); hitMarker(e.zone === "head"); } });
   g.on("kill", (e) => {
     const v = e.victim; v.deathDir = Math.random() < 0.5 ? 1 : -1;
-    sfx.play(e.gib ? "gib" : "death", posOf(v));
+    sfx.play(e.gib ? "gib" : "death", posOf(v), 1, v.name);
     if (e.gib) { fx.blood(v.center, [0, 1, 0], 40, true); for (let i = 0; i < 10; i++) fx.p({ pos: vadd(v.center, [rand(-0.3, 0.3), rand(-0.5, 0.5), rand(-0.3, 0.3)]), v: [rand(-6, 6), rand(2, 9), rand(-6, 6)], life: rand(1, 2), size: rand(0.08, 0.16), size1: 0.06, col: [0.45, 0.04, 0.04, 1], layer: T.SOFT, g: 16, blood: true }); v.gibbed = true; }
     else v.gibbed = false;
     addFeed(e);
@@ -2426,15 +2534,15 @@ function wire(g) {
     if (isMe(v)) showDeath(e);
   });
   g.on("explode", (e) => {
-    fx.explosion(e.pos, e.radius); sfx.play("explode", e.pos);
+    fx.explosion(e.pos, e.radius); sfx.play("explode", e.pos, 1, e.w === "gren" ? "граната" : "ракета");
     const n = e.n || (() => { const h = game.world.ray(e.pos, [0, -1, 0], 2); return h ? h.n : null; })();
     if (n) { const h = game.world.ray(vadd(e.pos, vscale(n, 0.2)), vscale(n, -1), 1); if (h) fx.decal(vadd(vadd(e.pos, vscale(n, 0.2)), vscale(n, -h.t)), n, e.radius * 0.45, T.SCORCH, [1, 1, 1], 60); }
     if (me && me.alive) { const d = vdist(e.pos, me.center); if (d < 14) shakeV = Math.max(shakeV, (1 - d / 14) * 0.9); }
   });
-  g.on("jump", (p) => sfx.play("jump", posOf(p), isMe(p) ? 0.6 : 1));
-  g.on("land", (e) => { if (e.impact > 7 || isMe(e.p)) sfx.play("land", posOf(e.p), Math.min(1, e.impact / 12)); });
-  g.on("step", (p) => sfx.play(game.map.id === "ice" ? "snowstep" : "step", posOf(p), isMe(p) ? 0.5 : 1));
-  g.on("pad", (p) => sfx.play("pad", posOf(p)));
+  g.on("jump", (p) => sfx.play("jump", posOf(p), isMe(p) ? 0.6 : 1, p.name));
+  g.on("land", (e) => { if (e.impact > 7 || isMe(e.p)) sfx.play("land", posOf(e.p), Math.min(1, e.impact / 12), e.p.name); });
+  g.on("step", (p) => sfx.play(game.map.id === "ice" ? "snowstep" : "step", posOf(p), isMe(p) ? 0.5 : 1, p.name));
+  g.on("pad", (p) => sfx.play("pad", posOf(p), 1, p.name));
   g.on("pickup", (e) => {
     if (!isMe(e.p)) return; const k = e.it.def.kind;
     sfx.play(k === "health" ? "health" : k === "armor" ? "armor" : k === "weapon" || k === "ammo" ? "weapon" : k === "power" ? "power" : "pickup");
@@ -2449,8 +2557,8 @@ function wire(g) {
   g.on("map", () => { if (fx) fx.clear(); $("#inter").hidden = true; sfx.setAmbient(game.map.id === "ice"); if (me) message("Карта: " + game.map.name); });
   g.on("vote", (e) => message(`Голос за смену карты: ${e.n}/${e.need}`));
   g.on("voteOk", (e) => bigText("Смена карты через 5 с: " + e.next.name, [0.8, 0.8, 1]));
-  for (const n of ["reload", "reloaded", "empty", "switch", "throw"]) g.on(n, (p) => sfx.play(n, posOf(p), isMe(p) ? 1 : 0.7));
-  g.on("bounce", (e) => sfx.play("bounce", e.pos));
+  for (const n of ["reload", "reloaded", "empty", "switch", "throw"]) g.on(n, (p) => sfx.play(n, posOf(p), isMe(p) ? 1 : 0.7, p.name));
+  g.on("bounce", (e) => sfx.play("bounce", e.pos, 1, "граната"));
 }
 
 // ── ввод ──
@@ -2521,6 +2629,7 @@ function loop(now) {
   fx.update(sim ? dt : 0, game.world);
   render(dt);
   if (me) updateHud(dt);
+  if (typeof DEV !== "undefined") DEV.frame(dt);
 }
 
 function camera() {
@@ -2559,6 +2668,7 @@ function render(dt) {
   R.drawMesh(W.mesh);
   for (const it of game.items) if (it.t <= 0) drawItem(R, it, timeS);
   // бойцы
+  R.gl.uniform1f(R.u.m.uBump, 0.25);
   const trans = [];
   for (const p of game.players) {
     if (p === me && me.alive) continue;
@@ -2575,6 +2685,7 @@ function render(dt) {
       fx.p({ pos: [...pr.pos], v: [0, 0, 0], life: 0.06, size: 0.3, size1: 0.1, col: [1, 0.7, 0.3, 1], layer: T.SOFT, add: true });
     } else R.drawBox(chain(M4.trans(...pr.pos), M4.rotX(pr.t * 9), M4.scale(0.16, 0.2, 0.16)), T.METAL, [0.3, 0.35, 0.3], Math.sin(pr.t * 20) > 0.6 ? 0.8 : 0, 0.5);
   }
+  R.gl.uniform1f(R.u.m.uBump, 0.7);
   fx.flameTick(dt, W.flames, cam.eye);
   if (env.snow && dt > 0) { const n = Math.min(12, Math.round(dt * 160)); for (let i = 0; i < n; i++) fx.p({ pos: vadd(cam.eye, [rand(-18, 18), rand(4, 12), rand(-18, 18)]), v: [rand(-0.4, 0.4) + 0.5, -rand(1, 1.8), rand(-0.4, 0.4)], life: 7, size: rand(0.025, 0.05), col: [1, 1, 1, 0.85], layer: T.SOFT }); }
   // тени-пятна
@@ -2724,6 +2835,123 @@ function buildMenu() {
 }
 
 window.addEventListener("load", boot);
+
+// ═══ Режим разработчика (F2) ═══
+const SND_LABEL = {
+  rifle: "Автомат — выстрел", shotgun: "Дробовик — выстрел", sniper: "Снайперка — выстрел", rocket: "Ракетница — пуск", explode: "Взрыв",
+  knife: "Нож — взмах", stab: "Нож — удар", whiz: "Свист пули рядом", impact: "Пуля в стену", hit: "Попадание (маркер)", head: "Попадание в голову",
+  kill: "Убийство (подтверждение)", pain: "Крик от боли", death: "Смерть", gib: "Разорвало", step: "Шаг", snowstep: "Шаг по снегу", jump: "Прыжок",
+  land: "Приземление", pad: "Джамп-пад", pickup: "Подбор предмета", health: "Аптечка", armor: "Броня", weapon: "Оружие / патроны", power: "Буст",
+  reload: "Перезарядка — начало", reloaded: "Перезарядка — конец", empty: "Пустой магазин", switch: "Смена оружия", throw: "Бросок гранаты",
+  bounce: "Отскок гранаты", respawn: "Возрождение", streak: "Серия убийств", bell: "Колокол (5 подряд)",
+};
+const SND_GROUPS = [["Оружие", ["rifle", "shotgun", "sniper", "rocket", "explode", "knife", "stab", "throw", "bounce", "whiz", "impact"]],
+  ["Бойцы", ["pain", "death", "gib", "step", "snowstep", "jump", "land", "pad", "respawn"]],
+  ["Оружие в руках", ["reload", "reloaded", "empty", "switch"]],
+  ["Интерфейс и предметы", ["hit", "head", "kill", "pickup", "health", "armor", "weapon", "power", "streak", "bell"]]];
+
+const DEV = {
+  open: false, fps: 60, log: [], marks: [], showLog: true, showMarks: true, showFps: lsGet("bl_fps", false), where: "head",
+  init() {
+    const el = document.createElement("div"); el.id = "dev"; el.hidden = true; document.body.appendChild(el); this.el = el;
+    const mk = document.createElement("div"); mk.id = "devMarks"; document.body.appendChild(mk); this.mk = mk;
+    const fp = document.createElement("div"); fp.id = "devFps"; fp.hidden = !this.showFps; document.body.appendChild(fp); this.fp = fp;
+    el.innerHTML = `<div class="dh"><b>🛠 Режим разработчика</b><span id="dFps"></span><button id="dX" title="Закрыть (F2)">✕</button></div>
+      <details open><summary>Звуки — прослушать и настроить</summary>
+        <div class="dRow">Откуда играть: <select id="dWhere"><option value="head">в голове (как свой)</option><option value="front">спереди, 6 м</option><option value="left">слева, 6 м</option><option value="right">справа, 6 м</option><option value="back">сзади, 6 м</option><option value="far">далеко, 35 м</option><option value="wall">за стеной, 10 м</option></select></div>
+        <p class="dNote">▶ — прослушать. Ползунки: громкость, высота (заодно длина), яркость (убрать верха). Сохраняется у тебя в браузере.</p>
+        <div id="dSnd"></div>
+        <div class="dRow"><button id="dCopy">📋 Скопировать настройки звука</button><button id="dReset">Сбросить всё</button></div>
+        <textarea id="dOut" readonly hidden></textarea>
+      </details>
+      <details open><summary>Что и откуда звучит</summary>
+        <label><input type="checkbox" id="dLogOn" checked> Лог звуков</label>
+        <label><input type="checkbox" id="dMarkOn" checked> Метки звуков на экране</label>
+        <label><input type="checkbox" id="dFpsOn"> FPS в углу во время игры</label>
+        <div id="dLog"></div>
+      </details>
+      <details><summary>Тесты</summary>
+        <label><input type="checkbox" id="dGod"> Бессмертие</label>
+        <label><input type="checkbox" id="dNoFire"> Боты не стреляют</label>
+        <label><input type="checkbox" id="dFreeze"> Боты стоят на месте</label>
+        <div class="dRow"><button id="dGive">Дать всё оружие и гранаты</button></div>
+      </details>`;
+    // звуки
+    const box = el.querySelector("#dSnd");
+    box.innerHTML = SND_GROUPS.map(([g, list]) => `<h4>${g}</h4>` + list.map((k) => this.row(k)).join("")).join("");
+    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; if (b.dataset.a === "play") this.play(k); if (b.dataset.a === "reset") { sfx.setTune(k, null); this.syncRow(k); this.play(k); } });
+    box.addEventListener("input", (e) => { const r = e.target.closest(".snd"); if (!r) return; const k = r.dataset.k; const v = (n) => +r.querySelector(`[data-p="${n}"]`).value;
+      sfx.setTune(k, { vol: v("vol") / 100, pitch: v("pitch") / 100, bright: Math.round(500 * Math.pow(40, v("bright") / 100)) }); this.syncRow(k); });
+    box.addEventListener("change", (e) => { const r = e.target.closest(".snd"); if (r) this.play(r.dataset.k); });
+    Object.keys(SND_LABEL).forEach((k) => this.syncRow(k));
+    el.querySelector("#dWhere").addEventListener("change", (e) => (this.where = e.target.value));
+    el.querySelector("#dX").addEventListener("click", () => this.toggle(false));
+    el.querySelector("#dCopy").addEventListener("click", () => { const t = JSON.stringify(sfx.tune); const o = el.querySelector("#dOut"); o.hidden = false; o.value = t === "{}" ? "Настройки не менялись" : "Настройки звука Битвы лошков: " + t; o.select(); try { navigator.clipboard.writeText(o.value).catch(() => {}); } catch (e2) {} });
+    el.querySelector("#dReset").addEventListener("click", () => { sfx.tune = {}; lsSet("bl_snd", {}); Object.keys(SND_LABEL).forEach((k) => this.syncRow(k)); });
+    el.querySelector("#dLogOn").addEventListener("change", (e) => (this.showLog = e.target.checked));
+    el.querySelector("#dMarkOn").addEventListener("change", (e) => (this.showMarks = e.target.checked));
+    const fpsBox = el.querySelector("#dFpsOn"); fpsBox.checked = this.showFps; fpsBox.addEventListener("change", (e) => { this.showFps = e.target.checked; lsSet("bl_fps", this.showFps); this.fp.hidden = !this.showFps; });
+    el.querySelector("#dGod").addEventListener("change", (e) => (DEVF.god = e.target.checked));
+    el.querySelector("#dNoFire").addEventListener("change", (e) => (DEVF.noFire = e.target.checked));
+    el.querySelector("#dFreeze").addEventListener("change", (e) => (DEVF.freeze = e.target.checked));
+    el.querySelector("#dGive").addEventListener("click", () => { if (!me || me.dead) return; for (const w of WORDER) me.give(w, true); me.gren = GREN.max; message("Выдано всё оружие"); });
+    document.addEventListener("keydown", (e) => { if (e.code === "F2") { e.preventDefault(); this.toggle(); } }, true);
+    sfx.onPlay = (ev) => this.onSound(ev);
+    const mb = document.getElementById("mDev"); if (mb) mb.addEventListener("click", () => this.toggle(true));
+  },
+  row(k) {
+    return `<div class="snd" data-k="${k}"><button data-a="play" data-k="${k}" title="Прослушать">▶</button><div class="sn"><b>${SND_LABEL[k]}</b><small>${k}</small></div>
+      <div class="sl"><label>громк <input type="range" data-p="vol" min="0" max="200" step="5"></label><label>высота <input type="range" data-p="pitch" min="50" max="200" step="5"></label><label>яркость <input type="range" data-p="bright" min="0" max="100" step="1"></label></div>
+      <output></output><button data-a="reset" data-k="${k}" title="Сбросить">↺</button></div>`;
+  },
+  syncRow(k) {
+    const r = this.el.querySelector(`.snd[data-k="${k}"]`); if (!r) return; const t = sfx.tune[k] || {};
+    const vol = Math.round((t.vol ?? 1) * 100), pitch = Math.round((t.pitch ?? 1) * 100), br = t.bright ? Math.round((Math.log(t.bright / 500) / Math.log(40)) * 100) : 100;
+    r.querySelector('[data-p="vol"]').value = vol; r.querySelector('[data-p="pitch"]').value = pitch; r.querySelector('[data-p="bright"]').value = br;
+    r.querySelector("output").textContent = `${vol}% · ${pitch}% · ${br >= 99 ? "без фильтра" : (t.bright / 1000).toFixed(1) + " кГц"}`;
+    r.classList.toggle("ch", !!sfx.tune[k]);
+  },
+  play(k) {
+    sfx.init();
+    const cam = R.lastCam; if (!cam || this.where === "head") { sfx.play(k, null, 1, "проверка"); return; }
+    const f = cam.view.f, r = cam.view.r, e = cam.eye;
+    const off = { front: vscale(f, 6), left: vscale(r, -6), right: vscale(r, 6), back: vscale(f, -6), far: vscale(f, 35), wall: vscale(f, 10) }[this.where];
+    sfx.play(k, vadd(e, off), 1, "проверка", { force: true, occl: this.where === "wall" });
+  },
+  toggle(v) {
+    this.open = v ?? !this.open; this.el.hidden = !this.open;
+  },
+  onSound(ev) {
+    if (!this.open && !this.showFps) return;
+    this.log.unshift(ev); if (this.log.length > 14) this.log.pop();
+    if (this.showMarks && ev.pos) this.marks.push({ ...ev, life: 1.2 });
+  },
+  dirArrow(pos) {
+    const cam = R.lastCam; if (!cam || !pos) return "🎧";
+    const d = vsub(pos, cam.eye), a = Math.atan2(vdot(d, cam.view.r), vdot(d, cam.view.f)) * 180 / PI;
+    return ["⬆", "↗", "➡", "↘", "⬇", "↙", "⬅", "↖"][(Math.round(a / 45) + 8) % 8];
+  },
+  frame(dt) {
+    if (dt > 0) this.fps = this.fps * 0.93 + (1 / dt) * 0.07;
+    if (this.showFps) this.fp.textContent = `${Math.round(this.fps)} FPS`;
+    if (!this.open) { this.mk.innerHTML = ""; this.marks = []; return; }
+    this.el.querySelector("#dFps").textContent = `${Math.round(this.fps)} FPS · звуков сейчас: ${sfx.voices}`;
+    const lg = this.el.querySelector("#dLog");
+    const html = this.showLog ? this.log.map((e) => `<div>${this.dirArrow(e.pos)} <b>${SND_LABEL[e.name] || e.name}</b> · ${esc(e.who || "")} · ${e.pos ? Math.round(e.dist) + " м" : "в голове"}${e.occl ? " · <i>за стеной</i>" : ""}</div>`).join("") : "";
+    if (lg.innerHTML !== html) lg.innerHTML = html;
+    // метки в мире
+    const vp = document.getElementById("menu").hidden ? R.lastVP : null; let mh = "";
+    for (const m of this.marks) {
+      m.life -= dt; if (m.life <= 0 || !vp) continue;
+      const c = M4.applyW(vp, m.pos); if (c[2] <= 0) continue;
+      const x = ((c[0] + 1) / 2) * innerWidth, y = ((1 - c[1]) / 2) * innerHeight;
+      mh += `<div style="left:${x}px;top:${y}px;opacity:${Math.min(1, m.life * 2)}">🔊 ${SND_LABEL[m.name] || m.name}<small>${esc(m.who || "")} · ${Math.round(m.dist)} м${m.occl ? " · за стеной" : ""}</small></div>`;
+    }
+    this.marks = this.marks.filter((m) => m.life > 0);
+    this.mk.innerHTML = mh;
+  },
+};
+window.addEventListener("load", () => DEV.init());
 
 </script>
 </body>
