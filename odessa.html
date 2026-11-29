@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Одесса-мама</title>
+<meta name="description" content="Игра в стиле монополии по одесским улицам: Привоз, Аркадия, Дерибасовская.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: квадратное поле 11×11 по кругу, в центре кубики и кнопки хода; справа игроки и обмены */
+:root{
+  --room:#0c1416; --panel:#131e21; --panel2:#1a282c; --line:#2a3d42;
+  --ink:#f1efe8; --dim:#a9a395;
+  --accent:#ffcf5a; --accent-ink:#2b1d00;
+  --ok:#6fcf97; --warn:#f0a24b; --red:#e0525a; --card:#fbf8f1;
+  --font-display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--room);color:var(--ink)}
+body{font-family:var(--font-body);font-size:15px;line-height:1.45;overflow-x:clip;min-height:100vh;
+  background:radial-gradient(900px 480px at 50% -12%,#12343a 0%,transparent 62%),var(--room);
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(20px,4vw,28px);margin:0;line-height:1.05;display:flex;align-items:center;gap:10px}
+h1 b{font-weight:800;color:var(--accent)}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+a.back{color:var(--dim);font-size:13px;text-decoration:none}
+a.back:hover{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;color:var(--ink)}
+.coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe3a1,#d9a441 60%,#8a5f17);flex:none;vertical-align:-2px}
+.btn{white-space:nowrap;border:0;border-radius:12px;padding:10px 15px;font-weight:800;cursor:pointer;background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.go{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.btn.red{background:var(--red);color:#fff;box-shadow:none}
+.btn.green{background:#1f8a5f;color:#fff;box-shadow:none}
+.btn.small{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+.box h2{font-family:var(--font-display);font-weight:600;font-size:14px;margin:0 0 10px;letter-spacing:.02em}
+.muted{color:var(--dim)}
+.small{font-size:13px}
+.ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-size:19px;overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;min-height:58px}
+.bar .grow{flex:1;min-width:150px;display:flex;flex-direction:column;gap:1px}
+.bar .lbl{font-size:12px;color:var(--dim);font-weight:700}
+.bar .big{font-family:var(--font-display);font-weight:800;font-size:clamp(15px,3vw,19px);overflow-wrap:anywhere}
+.clock{font-weight:800;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:10px;background:var(--panel2)}
+.clock.low{color:var(--warn)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;max-height:260px;overflow:auto}
+.log li{padding:4px 0;border-top:1px solid var(--line);color:var(--dim)}
+.log li:first-child{border-top:0;color:var(--ink)}
+.rules{margin:0;padding-left:18px;color:var(--dim);font-size:13px;display:flex;flex-direction:column;gap:4px}
+.gate{max-width:560px;margin:30px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.gate p{margin:0;color:var(--dim)}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.seat{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:52px;min-width:0}
+.seat .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.seat .nm small{display:block;color:var(--dim);font-weight:600;font-size:12px}
+.seat.turn{border-color:var(--accent)}
+/* карты */
+.card{width:var(--cw,52px);aspect-ratio:5/7;border-radius:7px;background:var(--card);color:#1b1b1b;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.4);position:relative;flex:none;border:0;padding:0;user-select:none}
+.card .r{font-size:calc(var(--cw,52px)*.36)}
+.card .s{font-size:calc(var(--cw,52px)*.34);margin-top:1px}
+.card.red{color:#c8262e}
+.card.back{background:repeating-linear-gradient(45deg,#7a1f2a 0 5px,#8f2833 5px 10px);box-shadow:inset 0 0 0 2px #f2e3c6,0 2px 6px rgba(0,0,0,.35)}
+.card.slot{background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--accent),0 8px 16px rgba(0,0,0,.45)}
+.card.dim{filter:brightness(.55)}
+button.card{cursor:pointer;transition:transform .12s}
+button.card:hover:not(.dim){transform:translateY(-6px)}
+.hand{display:flex;gap:6px;overflow-x:auto;padding:14px 4px 6px;min-height:calc(var(--cw,52px)*1.4 + 20px);--cw:clamp(46px,9vw,64px)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 8px;font-family:var(--font-display);font-size:16px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.opts .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;background:var(--ink);color:#15130f;font-weight:800;font-size:14px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:40}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media (max-width:1020px){.game{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.board{display:grid;grid-template-columns:1.45fr repeat(9,1fr) 1.45fr;grid-template-rows:1.45fr repeat(9,1fr) 1.45fr;gap:2px;width:100%;max-width:760px;aspect-ratio:1/1;margin:0 auto;
+  background:#0b1f1a;padding:4px;border-radius:14px;border:6px solid #2b1c10;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.cell{position:relative;background:#f4efe1;color:#1d1a14;border:0;border-radius:3px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:hidden;cursor:pointer;min-width:0;min-height:0;font-size:clamp(6px,1.05vw,9.5px);line-height:1.1;text-align:center}
+.cell.owned{box-shadow:inset 0 0 0 2px var(--own)}
+.cell.mort{background:#cfc8b6}
+.cell .strip{width:100%;height:22%;border-radius:2px;flex:none}
+.cell .ic{font-size:clamp(10px,2vw,18px);line-height:1}
+.cell .nm{font-weight:800;overflow-wrap:anywhere}
+.cell .pr{color:#6b6250;font-weight:700}
+.cell .hs{font-size:clamp(5px,.9vw,9px);letter-spacing:-1px}
+.cell.corner .ic{font-size:clamp(14px,3vw,26px)}
+.cell.corner .nm{font-size:clamp(6px,1.1vw,10px)}
+.toks{position:absolute;left:2px;right:2px;bottom:2px;display:flex;flex-wrap:wrap;gap:1px;justify-content:center}
+.tok{width:clamp(7px,1.4vw,12px);height:clamp(7px,1.4vw,12px);border-radius:50%;box-shadow:0 0 0 1.5px #111;display:block}
+@media (max-width:560px){.cell .nm,.cell .pr{display:none}.cell .strip{height:30%}.cell.corner .nm{display:block}}
+.center{grid-row:2/11;grid-column:2/11;background:radial-gradient(circle at 50% 40%,#1e5a47,#123a2e);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;text-align:center;min-width:0;min-height:0;overflow:auto}
+.logo{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,4.4vw,38px);transform:rotate(-8deg);color:#f4efe1;text-shadow:0 3px 0 #0b1f1a}
+.logo b{color:var(--accent)}
+.dice{display:flex;gap:6px}
+.die{font-size:clamp(30px,6vw,52px);line-height:1;color:#fff}
+.lc{background:#f4efe1;color:#1d1a14;border-radius:10px;padding:8px 12px;max-width:280px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.lc b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a5a00}
+.cacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:100%}
+.cacts .btn{white-space:normal}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.pl.turn{border-color:var(--accent)}
+.pl.outp{opacity:.45}
+.pl .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.pl .nm small{display:block;color:var(--dim);font-weight:600;font-size:12px}
+.pl b{font-variant-numeric:tabular-nums}
+.pl b.neg{color:var(--warn)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px #111}
+.props{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.prop{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--panel2);color:var(--ink);cursor:pointer;text-align:left}
+.prop .strip{width:10px;height:22px;border-radius:3px;flex:none}
+.prop .nm{flex:1;min-width:0;font-weight:700;font-size:13px}
+.prop.mort{opacity:.6}
+.strip.big{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rent{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.rent td{padding:3px 0;border-top:1px solid var(--line)}
+.rent td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.trade{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tcols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.ck{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 0}
+.ck input[type=number]{width:80px;background:#0f0d0a;border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span aria-hidden="true">🏙️</span><span>Одесса<b>-мама</b></span></h1>
+    <div class="who">
+      <a class="back" href="./index.html">← Кино-рулетка</a>
+      <a class="back" href="./poker.html">🃏 Покер</a>
+      <a class="back" href="./games.html">🎲 Все игры</a>
+      <a class="chip" id="meChip" href="./poker.html" hidden><span class="coin"></span><span id="meVal">0</span></a>
+      <button class="btn small" id="authBtn" type="button">Войти через Google</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(() => {
+"use strict";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",
+  authDomain: "ruletka-f12df.firebaseapp.com",
+  databaseURL: "https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ruletka-f12df",
+  storageBucket: "ruletka-f12df.firebasestorage.app",
+};
+const ADMIN_EMAIL = "1royalcats@gmail.com";
+const STAKES = [0, 500, 1000, 2000, 5000];
+const SUIT = { s: "♠", h: "♥", d: "♦", c: "♣" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
+let toastT;
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3200); }
+const arr = (x) => (!x ? [] : Array.isArray(x) ? x.filter((v) => v != null) : Object.keys(x).sort((a, b) => a - b).map((k) => x[k]).filter((v) => v != null));
+const seatsN = (x, n) => Array.from({ length: n }, (_, i) => (x && x[i]) || null);
+const S = { user: null, isAdmin: false, worker: "", configLoaded: false, me: null, pub: null, hand: [], offset: 0, busy: false, built: false };
+const now = () => Date.now() + S.offset;
+let auth = null, db = null;
+const subs = {};
+function listen(key, path, cb) {
+  if (subs[key]) { subs[key].ref.off("value", subs[key].fn); delete subs[key]; }
+  if (!path) return;
+  const ref = db.ref(path); const fn = (s) => cb(s.val());
+  ref.on("value", fn, () => {}); subs[key] = { ref, fn };
+}
+async function api(action, data = {}) {
+  if (!S.user) throw new Error("Сначала войди");
+  if (!S.worker) throw new Error("Сервер игры ещё не подключён");
+  const tok = await S.user.getIdToken();
+  let r;
+  try { r = await fetch(S.worker, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify({ action, ...data }) }); }
+  catch (e) { throw new Error("Сервер игры не отвечает"); }
+  const j = await r.json().catch(() => ({ error: "Сервер ответил непонятно (" + r.status + ")" }));
+  if (!r.ok || j.error) throw new Error(j.error || "Ошибка " + r.status);
+  return j;
+}
+async function run(action, data, ok) {
+  if (S.busy) return null; S.busy = true; if (window.__onBusy) window.__onBusy();
+  try { const j = await api(action, data); if (ok) toast(ok); return j; }
+  catch (e) { toast(e.message); return null; }
+  finally { S.busy = false; if (window.__onBusy) window.__onBusy(); }
+}
+function avaHtml(o) {
+  if (o && o.photo) return `<span class="ava"><img src="${esc(o.photo)}" alt="" referrerpolicy="no-referrer"></span>`;
+  return `<span class="ava">${esc((o && o.avatar && o.avatar !== "photo") ? o.avatar : "🐶")}</span>`;
+}
+function cardHtml(c, extra = "", tag = "span", attrs = "") {
+  if (!c) return `<${tag} class="card slot ${extra}" ${attrs}></${tag}>`;
+  const r = c[0] === "T" ? "10" : c[0];
+  return `<${tag} class="card ${c[1] === "h" || c[1] === "d" ? "red" : ""} ${extra}" ${attrs} aria-label="${r}${SUIT[c[1]]}"><span class="r">${r}</span><span class="s">${SUIT[c[1]]}</span></${tag}>`;
+}
+function dialogBox(html, onSubmit) {
+  const d = $("dlg"), f = $("dlgForm");
+  f.innerHTML = html;
+  f.onsubmit = (e) => { const v = e.submitter && e.submitter.value; if (v === "cancel" || v == null) return; e.preventDefault(); if (onSubmit(v, f) !== false) d.close(); };
+  d.showModal();
+  return f;
+}
+function confirmBox(text, ok) { dialogBox(`<h3>Точно?</h3><p class="muted" style="margin:0">${esc(text)}</p><div class="row"><button class="btn" value="cancel">Нет</button><button class="btn go" value="ok">Да</button></div>`, ok); }
+// диалог посадки: первый выбирает ставку и настройки
+function sitDialog(game, pub, extraHtml, onPick) {
+  const first = !pub.seats.some(Boolean);
+  const bal = (S.me && S.me.chips) || 0;
+  if (!first) {
+    if (pub.stake > bal) { toast(`Ставка ${fmt(pub.stake)}, а у тебя ${fmt(bal)}`); return; }
+    if (!pub.stake) return onPick({});
+    return confirmBox(`Ставка за этим столом ${fmt(pub.stake)} фишек. Банк заберут победители.`, () => onPick({}));
+  }
+  let stake = 0;
+  const f = dialogBox(`<h3>${esc(game)}: новый стол</h3>${extraHtml || ""}
+    <div class="small muted">Ставка с каждого (на балансе ${fmt(bal)})</div>
+    <div class="opts" id="stk">${STAKES.map((s) => `<button type="button" class="btn small" data-v="${s}" aria-pressed="${s === 0}" ${s > bal ? "disabled" : ""}>${s ? fmt(s) : "Без ставки"}</button>`).join("")}</div>
+    <div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn go" value="ok">Сесть</button></div>`, () => {
+    const o = { stake };
+    f.querySelectorAll("[data-k]").forEach((g) => { const b = g.querySelector('[aria-pressed="true"]'); if (b) o[g.dataset.k] = b.dataset.v; });
+    onPick(o);
+  });
+  f.querySelectorAll(".opts").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
+    g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    if (g.id === "stk") stake = +b.dataset.v;
+  }));
+}
+function renderMe() { const c = $("meChip"); c.hidden = !S.me; if (S.me) $("meVal").textContent = fmt(S.me.chips); }
+function gate(icon, title, text) {
+  if (!S.user) {
+    $("main").innerHTML = `<div class="gate box"><div style="font-size:58px" aria-hidden="true">${icon}</div><h2 style="font-family:var(--font-display);margin:0">${esc(title)}</h2><p>${esc(text)}</p><button class="btn go" type="button" id="gateLogin">Войти через Google</button></div>`;
+    $("gateLogin").onclick = () => $("authBtn").click();
+    return true;
+  }
+  if (S.configLoaded && !S.worker) { $("main").innerHTML = `<div class="gate box"><p>Сервер игры ещё не подключён. Его подключают на странице покера.</p></div>`; return true; }
+  return false;
+}
+function clockText(deadline) { const left = Math.max(0, (deadline || 0) - now()); const s = Math.ceil(left / 1000); return { text: Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"), low: left < 10000 }; }
+let tickT = null;
+function scheduleTick(action, deadline, mine) {
+  clearTimeout(tickT);
+  if (!deadline || !S.user || !S.worker) return;
+  const d = Math.max(0, deadline - now()) + (mine ? 400 : 4000 + Math.random() * 1500);
+  if (d > 70000) { tickT = setTimeout(() => GAME.onTable(S.pub), 60000); return; }
+  tickT = setTimeout(() => api(action).catch(() => {}), d);
+}
+function initBase(GAME_) {
+  window.GAME = GAME_;
+  if (!window.firebase) { $("main").innerHTML = `<div class="gate box"><p>Не загрузилась библиотека Firebase. Проверь интернет и обнови страницу.</p></div>`; return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth(); db = firebase.database();
+  db.ref(".info/serverTimeOffset").on("value", (s) => { S.offset = s.val() || 0; });
+  listen("config", "poker/config", (v) => { S.worker = (v && v.worker) || ""; S.configLoaded = true; if (S.user && S.worker) api("me").catch(() => {}); GAME.render(); });
+  listen("table", GAME.path + (GAME.pubSub || "/pub"), (v) => { S.pub = GAME.norm(v); GAME.onTable(S.pub); });
+  auth.onAuthStateChanged((u) => {
+    S.user = u; S.isAdmin = !!(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL);
+    $("authBtn").textContent = u ? "Выйти" : "Войти через Google";
+    listen("me", u ? "poker/users/" + u.uid : null, (v) => { S.me = v; renderMe(); });
+    listen("hand", u && GAME.hands ? GAME.path + "/hands/" + u.uid : null, (v) => { S.hand = arr(v); GAME.onTable(S.pub); });
+    if (!u) { S.me = null; S.hand = []; renderMe(); }
+    if (u && S.worker) api("me").catch(() => {});
+    S.built = false; GAME.render();
+  });
+  $("authBtn").onclick = () => {
+    if (!auth) return;
+    if (S.user) { auth.signOut(); return; }
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => {
+      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+      else if (e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") toast("Не получилось войти");
+    });
+  };
+  setInterval(() => { if (GAME.everySecond) GAME.everySecond(); }, 500);
+}
+/* ODBOARD-BEGIN — поле «Одесса-мамы»: одно и то же на сервере и на странице */
+const OD_BOARD = [
+  { t: "go", n: "Старт" },
+  { t: "prop", n: "Молдаванка", g: 0, p: 60, h: 50, r: [2, 10, 30, 90, 160, 250] },
+  { t: "chest", n: "Одесский дворик" },
+  { t: "prop", n: "Пересыпь", g: 0, p: 60, h: 50, r: [4, 20, 60, 180, 320, 450] },
+  { t: "tax", n: "Налог", a: 200 },
+  { t: "rail", n: "Ж/д вокзал", p: 200 },
+  { t: "prop", n: "Слободка", g: 1, p: 100, h: 50, r: [6, 30, 90, 270, 400, 550] },
+  { t: "chance", n: "Шанс" },
+  { t: "prop", n: "Таирова", g: 1, p: 100, h: 50, r: [6, 30, 90, 270, 400, 550] },
+  { t: "prop", n: "Черёмушки", g: 1, p: 120, h: 50, r: [8, 40, 100, 300, 450, 600] },
+  { t: "jail", n: "Тюрьма" },
+  { t: "prop", n: "Фонтанская дорога", g: 2, p: 140, h: 100, r: [10, 50, 150, 450, 625, 750] },
+  { t: "util", n: "Облэнерго", p: 150 },
+  { t: "prop", n: "Французский бульвар", g: 2, p: 140, h: 100, r: [10, 50, 150, 450, 625, 750] },
+  { t: "prop", n: "Большой Фонтан", g: 2, p: 160, h: 100, r: [12, 60, 180, 500, 700, 900] },
+  { t: "rail", n: "Морвокзал", p: 200 },
+  { t: "prop", n: "Привоз", g: 3, p: 180, h: 100, r: [14, 70, 200, 550, 750, 950] },
+  { t: "chest", n: "Одесский дворик" },
+  { t: "prop", n: "Староконный рынок", g: 3, p: 180, h: 100, r: [14, 70, 200, 550, 750, 950] },
+  { t: "prop", n: "7-й километр", g: 3, p: 200, h: 100, r: [16, 80, 220, 600, 800, 1000] },
+  { t: "park", n: "Пляж" },
+  { t: "prop", n: "Ланжерон", g: 4, p: 220, h: 150, r: [18, 90, 250, 700, 875, 1050] },
+  { t: "chance", n: "Шанс" },
+  { t: "prop", n: "Аркадия", g: 4, p: 220, h: 150, r: [18, 90, 250, 700, 875, 1050] },
+  { t: "prop", n: "Отрада", g: 4, p: 240, h: 150, r: [20, 100, 300, 750, 925, 1100] },
+  { t: "rail", n: "Аэропорт", p: 200 },
+  { t: "prop", n: "Пушкинская", g: 5, p: 260, h: 150, r: [22, 110, 330, 800, 975, 1150] },
+  { t: "prop", n: "Ришельевская", g: 5, p: 260, h: 150, r: [22, 110, 330, 800, 975, 1150] },
+  { t: "util", n: "Водоканал", p: 150 },
+  { t: "prop", n: "Екатерининская", g: 5, p: 280, h: 150, r: [24, 120, 360, 850, 1025, 1200] },
+  { t: "tojail", n: "В тюрьму" },
+  { t: "prop", n: "Потёмкинская лестница", g: 6, p: 300, h: 200, r: [26, 130, 390, 900, 1100, 1275] },
+  { t: "prop", n: "Приморский бульвар", g: 6, p: 300, h: 200, r: [26, 130, 390, 900, 1100, 1275] },
+  { t: "chest", n: "Одесский дворик" },
+  { t: "prop", n: "Оперный театр", g: 6, p: 320, h: 200, r: [28, 150, 450, 1000, 1200, 1400] },
+  { t: "rail", n: "Автовокзал", p: 200 },
+  { t: "chance", n: "Шанс" },
+  { t: "prop", n: "Горсад", g: 7, p: 350, h: 200, r: [35, 175, 500, 1100, 1300, 1500] },
+  { t: "tax", n: "Парковка на Дерибасовской", a: 100 },
+  { t: "prop", n: "Дерибасовская", g: 7, p: 400, h: 200, r: [50, 200, 600, 1400, 1700, 2000] },
+];
+const OD_GROUP_COLORS = ["#8d5524", "#7fc8f0", "#d94f9e", "#f39c12", "#e53935", "#f1c40f", "#27ae60", "#2c5aa0"];
+const OD_CHANCE = [
+  { x: "Тебя ждут на Старте", to: 0 },
+  { x: "Прогулка по Дерибасовской", to: 39 },
+  { x: "Едешь отдыхать в Аркадию", to: 23 },
+  { x: "Поймали без билета в трамвае. В тюрьму", jail: 1 },
+  { x: "Штраф за скорость на Фонтанской дороге", m: -15 },
+  { x: "Банк платит дивиденды", m: 50 },
+  { x: "Вернись на 3 клетки назад", back: 3 },
+  { x: "Капремонт фасадов: 25 за дом, 100 за отель", rep: [25, 100] },
+  { x: "Тебя выбрали председателем ОСМД: заплати каждому по 50", each: -50 },
+  { x: "Карточка «Выход из тюрьмы»", card: 1 },
+  { x: "Едешь на ближайший вокзал", rail: 1 },
+  { x: "Продал старую «Таврию»", m: 150 },
+];
+const OD_CHEST = [
+  { x: "Тётя Роза оставила наследство", m: 100 },
+  { x: "Ошибка банка в твою пользу", m: 200 },
+  { x: "Визит к стоматологу", m: -50 },
+  { x: "Продал рыбу на Привозе", m: 45 },
+  { x: "День рождения: каждый дарит тебе по 10", each: 10 },
+  { x: "Коммуналка за полгода", m: -100 },
+  { x: "Карточка «Выход из тюрьмы»", card: 1 },
+  { x: "Иди на Старт", to: 0 },
+  { x: "Соседи вызвали участкового. В тюрьму", jail: 1 },
+  { x: "Выиграл в домино во дворе", m: 10 },
+  { x: "Ремонт во дворе: 40 за дом, 115 за отель", rep: [40, 115] },
+  { x: "Возврат налога", m: 20 },
+];
+/* ODBOARD-END */
+const PCOL = ["#ff6b5e", "#4aa3ff", "#ffd23f", "#3ddc84", "#b57bff", "#ff9f43"];
+const ICON = { go: "🏁", chest: "🏠", chance: "❓", tax: "₴", rail: "🚉", util: "💡", jail: "⛓️", park: "🏖️", tojail: "👮" };
+const money = (n) => (n < 0 ? "−" : "") + "₴" + fmt(Math.abs(n));
+function cellRC(k) {
+  if (k <= 10) return [10, 10 - k];
+  if (k <= 20) return [10 - (k - 10), 0];
+  if (k <= 30) return [0, k - 20];
+  return [k - 30, 10];
+}
+const group = (g) => OD_BOARD.map((c, k) => (c.t === "prop" && c.g === g ? k : -1)).filter((k) => k >= 0);
+const G = {
+  path: "poker/odessa/tables/main", hands: false,
+  norm(v) {
+    const p = v ? { ...v } : { status: "lobby" };
+    p.seats = seatsN(p.seats, 6); p.log = arr(p.log); p.dice = arr(p.dice);
+    const own = {}; if (p.own) for (const k of Object.keys(p.own)) if (p.own[k]) own[k] = p.own[k];
+    p.own = own; p.trades = p.trades || {};
+    for (const t of Object.values(p.trades)) { t.gc = arr(t.gc); t.wc = arr(t.wc); }
+    return p;
+  },
+  render() {
+    if (gate("🏙️", "Одесса-мама", "Покупай улицы, Привоз и Дерибасовскую, строй дома и собирай аренду. От двух до шести игроков.")) return;
+    if ($("board")) return;
+    $("main").innerHTML = `<div class="game">
+      <section class="col">
+        <div class="bar" id="bar"></div>
+        <div class="board" id="board"></div>
+        <div class="box" id="mine"></div>
+      </section>
+      <aside class="col side">
+        <div class="box"><h2 id="seatsH">Игроки</h2><div class="plist" id="plist"></div><div class="acts" id="lacts" style="margin-top:10px"></div></div>
+        <div class="box" id="tradesBox" hidden><h2>Обмены</h2><div id="trades"></div></div>
+        <div class="box"><h2>Журнал</h2><ul class="log" id="log"></ul></div>
+        <div class="box"><h2>Правила</h2><ol class="rules">
+          <li>Бросай кубики и ходи. Свободную улицу можно купить, за чужую — заплатить аренду.</li>
+          <li>Собери все улицы одного цвета — аренда удваивается, можно строить дома (до 4) и отель. Строить равномерно.</li>
+          <li>Дубль — бросаешь ещё раз, три дубля подряд — в тюрьму. Проход Старта +₴200.</li>
+          <li>Не хватает денег — продавай дома, закладывай улицы, меняйся. Не вышло — банкрот.</li>
+          <li>Побеждает последний небанкрот, а при лимите времени — самый богатый.</li>
+        </ol></div>
+      </aside></div>`;
+    window.__onBusy = () => G.draw();
+    G.onTable(S.pub);
+  },
+  onTable(p) { if (!p || !$("board")) return; G.draw(); },
+  mine() { const p = S.pub; return S.user && p ? p.seats.findIndex((s) => s && s.uid === S.user.uid) : -1; },
+  draw() {
+    const p = S.pub; if (!p || !$("board")) return;
+    const me = G.mine(), playing = p.status === "playing";
+    const myTurn = playing && p.turn === me;
+    const cur = playing ? p.seats[p.turn] : null;
+    // строка состояния
+    let bar = "";
+    if (playing) {
+      const what = myTurn ? (p.seats[me].cash < 0 ? "Рассчитайся с долгом" : p.phase === "roll" ? "Бросай кубики" : p.phase === "buy" ? "Покупаешь?" : "Можно строить, меняться или закончить ход") : `Ходит ${esc(cur.name)}`;
+      const left = p.endsAt ? Math.max(0, Math.ceil((p.endsAt - now()) / 60000)) : 0;
+      bar = `<div class="grow"><span class="lbl">${p.endsAt ? `Осталось ~${left} мин` : "Без ограничения времени"}${p.pot ? " · банк " + fmt(p.pot) : ""}</span><span class="big">${what}</span></div><span class="clock" id="clock"></span>`;
+    } else if (p.status === "over") bar = `<div class="grow"><span class="lbl">Игра окончена</span><span class="big">🏆 ${esc(p.seats[p.winner] ? p.seats[p.winner].name : "")}</span></div>`;
+    else bar = `<div class="grow"><span class="lbl">Сбор игроков${p.minutes ? " · " + p.minutes + " минут" : ""}${p.stake ? " · ставка " + fmt(p.stake) : ""}</span><span class="big">${p.seats.some(Boolean) ? "За столом " + p.seats.filter(Boolean).length : "Стол свободен"}</span></div>`;
+    $("bar").innerHTML = bar; G.everySecond();
+    // поле
+    let html = "";
+    for (let k = 0; k < 40; k++) {
+      const c = OD_BOARD[k], [r, col] = cellRC(k), o = p.own[k];
+      const side = k < 10 ? "b" : k < 20 ? "l" : k < 30 ? "t" : "r";
+      const corner = k % 10 === 0;
+      const tokens = playing || p.status === "over" ? p.seats.map((s, i) => (s && !s.out && s.pos === k ? `<i class="tok" style="background:${PCOL[i]}" title="${esc(s.name)}"></i>` : "")).join("") : "";
+      const houses = o && o.h ? (o.h === 5 ? `<span class="hs hotel">🏨</span>` : `<span class="hs">${"🏠".repeat(o.h)}</span>`) : "";
+      html += `<button type="button" class="cell ${side}${corner ? " corner" : ""}${o ? " owned" : ""}${o && o.m ? " mort" : ""}" style="grid-row:${r + 1};grid-column:${col + 1};${o ? `--own:${PCOL[o.o]}` : ""}" data-k="${k}">
+        ${c.t === "prop" ? `<span class="strip" style="background:${OD_GROUP_COLORS[c.g]}"></span>` : `<span class="ic">${ICON[c.t] || ""}</span>`}
+        <span class="nm">${esc(c.n)}</span>${c.p && !o ? `<span class="pr">₴${c.p}</span>` : ""}${houses}<span class="toks">${tokens}</span></button>`;
+    }
+    const lastCard = p.card && p.card.at && now() - p.card.at < 60000 ? `<div class="lc"><b>${esc(p.card.kind)}</b><span>${esc(p.card.x)}</span></div>` : "";
+    const dice = p.dice.length ? `<div class="dice">${p.dice.map((d) => `<span class="die">${"⚀⚁⚂⚃⚄⚅"[d - 1]}</span>`).join("")}</div>` : "";
+    let center = `<div class="logo">Одесса<b>-мама</b></div>${dice}${lastCard}`;
+    if (p.status === "lobby") center += `<p class="small muted">Садитесь справа и жмите «Начать». Каждому по ₴1500.</p>`;
+    if (p.status === "over") center += `<p><b>🏆 ${esc(p.seats[p.winner] ? p.seats[p.winner].name : "")}</b>${p.prize ? ` · +${fmt(p.prize)} фишек` : ""}</p><button class="btn go" type="button" id="cNew">Новая игра</button>`;
+    if (myTurn) {
+      const s = p.seats[me];
+      const b = [];
+      if (p.phase === "roll" && s.jail) { b.push(`<button class="btn" type="button" id="cBail">Выкуп ₴50</button>`); if (s.jailCards) b.push(`<button class="btn" type="button" id="cCard">Карточка выхода</button>`); }
+      if (p.phase === "roll") b.push(`<button class="btn go" type="button" id="cRoll" ${s.cash < 0 ? "disabled" : ""}>🎲 Бросить кубики</button>`);
+      if (p.phase === "buy") { const c = OD_BOARD[p.offer]; b.push(`<button class="btn go" type="button" id="cBuy" ${s.cash < c.p ? "disabled" : ""}>Купить «${esc(c.n)}» за ₴${c.p}</button>`, `<button class="btn" type="button" id="cNo">Не покупать</button>`); }
+      if (p.phase === "act") b.push(`<button class="btn go" type="button" id="cEnd" ${s.cash < 0 ? "disabled" : ""}>Закончить ход</button>`);
+      if (s.cash < 0) b.push(`<span class="small" style="color:var(--warn)">Долг ${money(-s.cash)}: продай дома или заложи улицы ниже</span>`, `<button class="btn red small" type="button" id="cBank">Объявить банкротство</button>`);
+      center += `<div class="cacts">${b.join("")}</div>`;
+    } else if (playing) center += `<p class="small muted">Ходит ${esc(cur.name)}</p>`;
+    html += `<div class="center">${center}</div>`;
+    $("board").innerHTML = html;
+    $("board").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => G.cellDialog(+b.dataset.k)));
+    const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+    on("cRoll", () => run("odRoll")); on("cBuy", () => run("odBuy")); on("cNo", () => run("odDecline")); on("cEnd", () => run("odEnd"));
+    on("cBail", () => run("odJailPay")); on("cCard", () => run("odJailPay", { card: true })); on("cNew", () => run("odNew"));
+    on("cBank", () => confirmBox("Объявить банкротство? Ты выбываешь из игры.", () => run("odBankrupt")));
+    // игроки
+    $("seatsH").textContent = p.status === "lobby" ? (p.stake ? `Места · ставка ${fmt(p.stake)}` : "Места") : `Игроки${p.pot || p.prize ? " · банк " + fmt(p.pot || p.prize) : ""}`;
+    const canSit = p.status === "lobby" && me < 0;
+    $("plist").innerHTML = p.seats.map((s, i) => {
+      if (!s) return p.status === "lobby" ? `<div class="pl"><span class="dot" style="background:${PCOL[i]}"></span><span class="nm muted">Свободно</span>${canSit ? `<button class="btn small go" type="button" data-sit="${i}">Сесть</button>` : ""}</div>` : "";
+      const props = Object.values(p.own).filter((o) => o.o === i).length;
+      const st = s.out && p.status === "playing" ? "банкрот" : s.jail ? "в тюрьме" : "";
+      return `<div class="pl${playing && p.turn === i ? " turn" : ""}${s.out && playing ? " outp" : ""}"><span class="dot" style="background:${PCOL[i]}"></span>${avaHtml(s)}<span class="nm">${esc(s.name)}<small>${playing || p.status === "over" ? `${props} улиц${st ? " · " + st : ""}${s.jailCards ? " · 🎫" : ""}` : i === me ? "это ты" : ""}</small></span>${playing || p.status === "over" ? `<b class="${s.cash < 0 ? "neg" : ""}">${money(s.cash || 0)}</b>` : ""}</div>`;
+    }).join("");
+    $("plist").querySelectorAll("[data-sit]").forEach((b) => (b.onclick = () => sitDialog("Одесса-мама", p,
+      `<div class="small muted">Сколько играем</div><div class="opts" data-k="minutes"><button type="button" class="btn small" data-v="30" aria-pressed="false">30 минут</button><button type="button" class="btn small" data-v="60" aria-pressed="true">60 минут</button><button type="button" class="btn small" data-v="90" aria-pressed="false">90 минут</button><button type="button" class="btn small" data-v="0" aria-pressed="false">До последнего</button></div>`,
+      (o) => run("odSit", { seat: +b.dataset.sit, stake: o.stake, minutes: +o.minutes }))));
+    const a = [];
+    if (p.status === "lobby" && (me >= 0 || S.isAdmin)) a.push(`<button class="btn go small" type="button" id="lStart">Начать</button>`);
+    if (playing && me >= 0 && !p.seats[me].out) a.push(`<button class="btn small" type="button" id="lTrade">Предложить обмен</button>`);
+    if (me >= 0 && p.status !== "over" && !(playing && p.seats[me].out)) a.push(`<button class="btn small${playing ? " red" : ""}" type="button" id="lLeave">${playing ? "Сдаться" : "Встать"}</button>`);
+    if (p.status === "over" || (S.isAdmin && playing)) a.push(`<button class="btn small" type="button" id="lNew">${p.status === "over" ? "Новая игра" : "Отменить игру"}</button>`);
+    $("lacts").innerHTML = a.join("");
+    on("lStart", () => run("odStart")); on("lTrade", () => G.tradeDialog());
+    on("lLeave", () => confirmBox(playing ? "Сдаться? Имущество вернётся банку." : "Встать? Ставка вернётся.", () => run("odLeave")));
+    on("lNew", () => (playing ? confirmBox("Отменить игру? Ставки вернутся.", () => run("odNew")) : run("odNew")));
+    // моё имущество
+    G.drawMine(p, me);
+    // обмены
+    const tr = Object.entries(p.trades).filter(([, t]) => t.to === me || t.from === me);
+    $("tradesBox").hidden = !tr.length;
+    $("trades").innerHTML = tr.map(([id, t]) => {
+      const fromMe = t.from === me;
+      const list = (cells, m) => [...cells.map((k) => esc(OD_BOARD[k].n)), m ? money(m) : ""].filter(Boolean).join(", ") || "ничего";
+      return `<div class="trade"><b>${fromMe ? "Ты → " + esc(p.seats[t.to].name) : esc(p.seats[t.from].name) + " → тебе"}</b>
+        <span class="small">Отдаёт: ${list(t.gc, t.gm)}</span><span class="small">Просит: ${list(t.wc, t.wm)}</span>
+        <div class="acts">${fromMe ? `<button class="btn small" type="button" data-tr="${id}" data-ok="0">Отозвать</button>` : `<button class="btn small go" type="button" data-tr="${id}" data-ok="1">Согласиться</button><button class="btn small" type="button" data-tr="${id}" data-ok="0">Отказать</button>`}</div></div>`;
+    }).join("");
+    $("trades").querySelectorAll("[data-tr]").forEach((b) => (b.onclick = () => run("odAnswer", { id: b.dataset.tr, ok: b.dataset.ok === "1" })));
+    $("log").innerHTML = p.log.slice().reverse().map((x) => `<li>${esc(x)}</li>`).join("") || `<li>Пока тихо</li>`;
+    scheduleTick("odTick", playing ? (p.endsAt && p.endsAt < p.deadline ? p.endsAt : p.deadline) : 0, myTurn);
+  },
+  drawMine(p, me) {
+    const box = $("mine");
+    if (me < 0 || p.status === "lobby") { box.innerHTML = `<h2>Моё имущество</h2><p class="small muted" style="margin:0">${me < 0 ? "Сядь за стол, чтобы играть." : "Появится, когда начнётся игра."}</p>`; return; }
+    const mineK = Object.keys(p.own).map(Number).filter((k) => p.own[k].o === me).sort((a, b) => a - b);
+    box.innerHTML = `<h2>Моё имущество · ${money(p.seats[me].cash || 0)}</h2>` + (mineK.length ? `<div class="props">${mineK.map((k) => {
+      const c = OD_BOARD[k], o = p.own[k];
+      return `<button type="button" class="prop${o.m ? " mort" : ""}" data-k="${k}">${c.t === "prop" ? `<span class="strip" style="background:${OD_GROUP_COLORS[c.g]}"></span>` : `<span>${ICON[c.t]}</span>`}<span class="nm">${esc(c.n)}${o.m ? " · в залоге" : ""}</span>${o.h ? `<span>${o.h === 5 ? "🏨" : "🏠×" + o.h}</span>` : ""}</button>`;
+    }).join("")}</div><p class="small muted" style="margin:8px 0 0">Нажми на улицу, чтобы строить, продавать дома или закладывать.</p>` : `<p class="small muted" style="margin:0">Пока ничего. Вставай на свободные клетки и покупай.</p>`);
+    box.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => G.cellDialog(+b.dataset.k)));
+  },
+  cellDialog(k) {
+    const p = S.pub, c = OD_BOARD[k], o = p.own[k], me = G.mine();
+    let info = "";
+    if (c.t === "prop") info = `<table class="rent"><tr><td>Аренда</td><td>₴${c.r[0]} (весь цвет ×2)</td></tr>${[1, 2, 3, 4].map((h) => `<tr><td>${h} ${h === 1 ? "дом" : "дома"}</td><td>₴${c.r[h]}</td></tr>`).join("")}<tr><td>Отель</td><td>₴${c.r[5]}</td></tr><tr><td>Дом стоит</td><td>₴${c.h}</td></tr><tr><td>Залог</td><td>₴${c.p / 2}</td></tr></table>`;
+    else if (c.t === "rail") info = `<p class="small">Аренда: ₴25 за один вокзал, ₴50 за два, ₴100 за три, ₴200 за все четыре.</p>`;
+    else if (c.t === "util") info = `<p class="small">Аренда: сумма кубиков ×4, а если у владельца обе — ×10.</p>`;
+    else if (c.t === "tax") info = `<p class="small">Плати ₴${c.a}.</p>`;
+    else info = `<p class="small muted">${{ go: "Проходишь — получаешь ₴200.", chest: "Тянешь карточку «Одесский дворик».", chance: "Тянешь карточку «Шанс».", jail: "Если просто попал сюда — ты в гостях.", park: "Отдыхай, ничего не происходит.", tojail: "Сразу в тюрьму, Старт не проходишь." }[c.t] || ""}</p>`;
+    const owner = o ? `<p class="small">Владелец: <b style="color:${PCOL[o.o]}">${esc(p.seats[o.o] ? p.seats[o.o].name : "")}</b>${o.m ? " · в залоге" : ""}${o.h ? ` · ${o.h === 5 ? "отель" : o.h + " дом."}` : ""}</p>` : c.p ? `<p class="small">Цена ₴${c.p}, никому не принадлежит.</p>` : "";
+    const btns = [];
+    if (o && o.o === me && p.status === "playing") {
+      if (c.t === "prop" && !o.m) { btns.push(`<button class="btn go" value="build">${o.h === 4 ? "Построить отель" : "Построить дом"} (₴${c.h})</button>`); if (o.h) btns.push(`<button class="btn" value="sell">Продать дом (+₴${c.h / 2})</button>`); }
+      btns.push(o.m ? `<button class="btn" value="unm">Выкупить (₴${Math.ceil(c.p / 2 * 1.1)})</button>` : `<button class="btn" value="mort">Заложить (+₴${c.p / 2})</button>`);
+    }
+    dialogBox(`<h3>${c.t === "prop" ? `<span class="strip big" style="background:${OD_GROUP_COLORS[c.g]}"></span>` : ICON[c.t] + " "}${esc(c.n)}</h3>${owner}${info}<div class="row">${btns.join("")}<button class="btn" value="cancel">Закрыть</button></div>`,
+      (v) => { const map = { build: "odBuild", sell: "odSell", mort: "odMortgage", unm: "odUnmortgage" }; if (map[v]) run(map[v], { cell: k }); });
+  },
+  tradeDialog() {
+    const p = S.pub, me = G.mine();
+    const others = p.seats.map((s, i) => (s && !s.out && i !== me ? i : -1)).filter((i) => i >= 0);
+    if (!others.length) return;
+    const props = (i) => Object.keys(p.own).map(Number).filter((k) => p.own[k].o === i).sort((a, b) => a - b);
+    let to = others[0];
+    const body = () => `<div class="small muted">С кем</div><div class="opts" id="tTo">${others.map((i) => `<button type="button" class="btn small" data-v="${i}" aria-pressed="${i === to}">${esc(p.seats[i].name)}</button>`).join("")}</div>
+      <div class="tcols"><div><b class="small">Отдаю</b>${props(me).map((k) => `<label class="ck"><input type="checkbox" name="gc" value="${k}"> ${esc(OD_BOARD[k].n)}</label>`).join("") || `<p class="small muted">Нет улиц</p>`}<label class="ck">+ ₴ <input type="number" name="gm" min="0" step="10" value="0"></label></div>
+      <div><b class="small">Прошу</b>${props(to).map((k) => `<label class="ck"><input type="checkbox" name="wc" value="${k}"> ${esc(OD_BOARD[k].n)}</label>`).join("") || `<p class="small muted">Нет улиц</p>`}<label class="ck">+ ₴ <input type="number" name="wm" min="0" step="10" value="0"></label></div></div>`;
+    const f = dialogBox(`<h3>Обмен</h3><div id="tBody">${body()}</div><div class="row"><button class="btn" value="cancel">Отмена</button><button class="btn go" value="ok">Предложить</button></div>`, (v, form) => {
+      const val = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => +x.value);
+      run("odOffer", { to, gc: val("gc"), wc: val("wc"), gm: +form.querySelector('input[name="gm"]').value || 0, wm: +form.querySelector('input[name="wm"]').value || 0 }, "Предложение отправлено");
+    });
+    f.addEventListener("click", (e) => { const b = e.target.closest("#tTo button[data-v]"); if (!b) return; to = +b.dataset.v; f.querySelector("#tBody").innerHTML = body(); });
+  },
+  everySecond() { const c = $("clock"); if (c && S.pub && S.pub.status === "playing") { const t = clockText(S.pub.deadline); c.textContent = t.text; c.classList.toggle("low", t.low); } },
+};
+initBase(G);
+G.render();
+
+})();
+</script>
+</body>
+</html>

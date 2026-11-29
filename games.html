@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Игры Лошков</title>
+<meta name="description" content="Все игры компании: кино-рулетка, покер, Крокодил, бильярд, дурак, клабор и Одесса-мама. Один баланс фишек на всё.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: вывеска сверху, ниже сетка карточек-входов в каждую игру */
+:root{--room:#110f0d;--panel:#1b1814;--line:#332d25;--ink:#f3eee4;--dim:#aaa194;--accent:#f2b544;
+  --font-display:"Unbounded","Arial Black",system-ui,sans-serif;--font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--room);color:var(--ink)}
+body{font-family:var(--font-body);font-size:15px;line-height:1.45;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:radial-gradient(900px 460px at 50% -10%,#2a2116 0%,transparent 62%),var(--room)}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(26px,6vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+h1 span{color:var(--accent)}
+.lead{margin:0;color:var(--dim);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+a.g{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);min-height:150px;transition:transform .12s,border-color .12s}
+a.g:hover{transform:translateY(-3px);border-color:var(--accent)}
+a.g:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a.g .ic{font-size:34px;line-height:1}
+a.g b{font-family:var(--font-display);font-size:17px}
+a.g span{color:var(--dim);font-size:13px}
+a.g em{margin-top:auto;font-style:normal;font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Игры <span>Лошков</span></h1>
+  <p class="lead">Один вход через Google и один баланс фишек на всё. Фишки дают за одобренные фильмы и за киносеансы, а дальше — кто как сыграет.</p>
+  <div class="grid">
+    <a class="g" href="./index.html"><span class="ic">🎬</span><b>Кино-рулетка</b><span>Предлагай фильмы, крути колесо, отмечай, кто смотрел.</span><em>+1000 за фильм · +5000 за сеанс</em></a>
+    <a class="g" href="./poker.html"><span class="ic">🃏</span><b>Покер</b><span>Техасский холдем, два стола и турниры со взносом.</span><em>2–9 игроков</em></a>
+    <a class="g" href="./croc.html"><span class="ic">🐊</span><b>Крокодил</b><span>Один рисует слово, остальные угадывают.</span><em>2+ игроков</em></a>
+    <a class="g" href="./pool.html"><span class="ic">🎱</span><b>Бильярд</b><span>Американский пул, восьмёрка. Один на один или два на два.</span><em>2 или 4 игрока</em></a>
+    <a class="g" href="./durak.html"><span class="ic">🂡</span><b>Дурак</b><span>Подкидной или переводной, на ставку или просто так.</span><em>2–6 игроков</em></a>
+    <a class="g" href="./klabor.html"><span class="ic">♣️</span><b>Клабор</b><span>По-одесски: терцы, бела, байты, до 301 или 501.</span><em>2–3 или 4 командами</em></a>
+    <a class="g" href="./odessa.html"><span class="ic">🏙️</span><b>Одесса-мама</b><span>Скупай Привоз и Дерибасовскую, строй дома, бери аренду.</span><em>2–6 игроков</em></a>
+  </div>
+</div>
+</body>
+</html>
