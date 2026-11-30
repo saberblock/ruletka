@@ -41,6 +41,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .skin.on{border-color:var(--gold);background:rgba(217,164,65,.14);box-shadow:0 0 0 1px var(--gold) inset}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px;color:#cbbd9f}
 .keys kbd{font-family:var(--ui);background:#1d1515;border:1px solid #4a3a2a;border-bottom-width:3px;border-radius:6px;padding:0 7px;color:var(--bone);white-space:nowrap}
+.card.online{margin-top:14px}.onst{font-size:17px;line-height:1.35;color:#cbbd9f}.onst b{color:var(--bone)}
+.big2{flex:1;min-width:220px;padding:12px 14px;border-radius:12px;border:1px solid #6ab0ff66;background:linear-gradient(180deg,#1d4f8a,#123257);font-size:19px;font-weight:700}
+.big2:hover{filter:brightness(1.15)}
+.onmsg{margin-top:8px;color:#ffcf7a;font-size:16px}
 a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(--bone)}
 /* ── HUD ── */
 #hud{position:fixed;inset:0;pointer-events:none;font-family:var(--ui)}
@@ -123,7 +127,7 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
 #dev textarea{width:100%;height:70px;margin-top:6px}
 .dRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.dNote{color:#8f826b;font-size:13px;margin:4px 0}
 .snd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
-.snd.ch .sn b{color:#ffcf7a}.snd .sn{display:flex;flex-direction:column;min-width:0}.snd .sn small{color:#6f6452;font-size:12px}
+.snd.ch .sn b{color:#ffcf7a}.snd.own .sn b{color:#8fd0ff}.snd .cb{display:flex;gap:4px;justify-self:end}.snd .cb button{padding:2px 6px}.snd output{grid-column:1/-1}.snd .sn{display:flex;flex-direction:column;min-width:0}.snd .sn small{color:#6f6452;font-size:12px}
 .snd .sl{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .snd label{display:flex!important;flex-direction:column;margin:0;font-size:11px;color:#8f826b}.snd label input{width:100%;accent-color:var(--blood)}
 .snd output{grid-column:1/3;font-size:12px;color:#9a8d76}
@@ -166,9 +170,16 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
       <div class="logo">Битва<br><span>лошков</span></div>
       <div class="sub">Готический дезматч</div>
       <button class="big" id="mGo">В бой</button>
-      <div class="row" id="mPause" hidden><button class="btn" id="mVote">Голосовать за смену карты</button><button class="btn" id="mRestart">Выйти в главное меню</button></div>
+      <div class="card online"><h3>Онлайн с Лошками</h3>
+        <div id="onSt" class="onst">…</div>
+        <div class="row"><button class="big2" id="mOnline">🌐 Играть онлайн</button><button class="btn" id="mLogin">Войти через Google</button></div>
+        <div id="onMsg" class="onmsg" hidden></div>
+        <p class="note" id="onBal"></p>
+        <p class="note">Первый, кто зашёл, становится хостом — игра идёт у него в браузере, остальные подключаются напрямую. Монеты за убийства живых игроков идут на общий баланс сайта: за килл +50 (за серию больше), за смерть −25.</p>
+      </div>
+      <div class="row" id="mPause" hidden><button class="btn" id="mVote">Голосовать за смену карты</button><button class="btn" id="mRestart">Выйти в главное меню / из онлайна</button></div>
       <div class="row"><button class="btn" id="mFull">⛶ На весь экран</button><button class="btn" id="mDev">🛠 Режим разработчика (F2)</button></div>
-      <p class="note">Сейчас — тренировка с ботами. Сетевая игра с Лошками и монеты за убийства живых игроков — следующим обновлением. Только для компьютера.</p>
+      <p class="note">«В бой» — тренировка с ботами. Только для компьютера.</p>
       <div class="card" style="margin-top:16px">
         <h3>Управление</h3>
         <div class="keys">
@@ -203,6 +214,9 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
     </div>
   </div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 "use strict";
 const DEVF = { god: false, noFire: false, freeze: false };
@@ -1322,7 +1336,7 @@ class Player {
 
 class Game {
   constructor(opts = {}) {
-    this.opts = opts; this.t = 0; this.players = []; this.proj = []; this.handlers = {}; this.killfeed = [];
+    this.opts = opts; this.role = opts.role || "solo"; this.net = null; this.t = 0; this.players = []; this.proj = []; this.handlers = {}; this.killfeed = [];
     this.mapIdx = opts.map || 0; this.roundLeft = opts.roundTime || ROUND_TIME; this.inter = 0; this.votes = new Set(); this.pending = null;
     this.renderer = opts.renderer || null; this.nextId = 1;
     this.loadMap(this.mapIdx);
@@ -1334,10 +1348,13 @@ class Game {
     const W = new World(this.map); this.map.build(W); W.finish(this.renderer); this.world = W;
     this.items = W.items.map((it) => ({ ...it, def: ITEMS[it.type], t: ITEMS[it.type].first || 0 }));
     this.proj = []; this.roundLeft = this.opts.roundTime || ROUND_TIME; this.votes.clear(); this.pending = null;
-    for (const p of this.players) { p.round = { kills: 0, deaths: 0 }; p.dead = true; p.deadT = 0; this.spawn(p); }
+    for (const p of this.players) { p.round = { kills: 0, deaths: 0 }; if (this.role !== "client") { p.dead = true; p.deadT = 0; this.spawn(p); } }
     this.emit("map", this.map);
   }
-  addPlayer(o) { const p = new Player(this, { id: this.nextId++, ...o }); this.players.push(p); this.spawn(p); return p; }
+  addPlayer(o) { const p = new Player(this, { id: this.nextId++, ...o }); this.nextId = Math.max(this.nextId, p.id + 1); p.uid = o.uid || ""; this.players.push(p); if (this.role !== "client") this.spawn(p); return p; }
+  byId(id) { return this.players.find((p) => p.id === id) || null; }
+  // урон от выстрела: в онлайне у клиента попадание уходит хосту
+  hit(v, a, amount, k) { if (this.role === "client") { if (this.net) this.net.addHit(v, amount, k); return; } this.damage(v, a, amount, k); }
   removePlayer(p) { this.players = this.players.filter((q) => q !== p); }
   get humans() { return this.players.filter((p) => p.human); }
 
@@ -1358,6 +1375,17 @@ class Game {
   // ── главный тик ──
   tick(dt = DT) {
     this.t += dt;
+    if (this.role === "client") {
+      // клиент считает только своего бойца; остальных и мир присылает хост
+      for (const p of this.players) {
+        if (!p.local) continue;
+        if (p.dead) { p.deadT += dt; continue; }
+        this.move(p, dt); if (p.dead) continue;
+        this.weaponTick(p, dt);
+      }
+      for (const pr of this.proj) pr.t += dt;
+      return;
+    }
     if (this.inter > 0) { this.inter -= dt; if (this.inter <= 0) this.loadMap(this.mapIdx + 1); return; }
     this.roundLeft -= dt;
     if (this.pending) { this.pending.t -= dt; if (this.pending.t <= 0) { this.pending = null; this.endRound(4); return; } }
@@ -1365,8 +1393,7 @@ class Game {
     for (const p of this.players) {
       if (p.bot && p.alive) p.bot.think(dt);
       if (p.dead) { p.deadT += dt; if (p.bot && p.deadT > 2.2) { p.spawnW = pick(["rifle", "rifle", "shotgun", "rocket", "rocket", "sniper"]); this.spawn(p); } continue; }
-      this.move(p, dt); if (p.dead) continue;
-      this.weaponTick(p, dt);
+      if (!p.remote) { this.move(p, dt); if (p.dead) continue; this.weaponTick(p, dt); }
       this.pickupTick(p);
       for (const k in p.pw) if (p.pw[k] > 0) { p.pw[k] -= dt; if (p.pw[k] <= 0) { p.pw[k] = 0; this.emit("powerEnd", { p, type: k }); } }
       if (p.protect > 0) p.protect -= dt;
@@ -1433,6 +1460,7 @@ class Game {
         p.onGround = false; p.padFlight = true; this.emit("pad", p);
       }
     }
+    if (p.pos[1] < W.killY && this.role === "client") { if (this.net) this.net.send({ t: "void" }); p.pos[1] = W.killY + 5; p.vel = [0, 0, 0]; return; }
     if (p.pos[1] < W.killY) this.kill(p, p.lastHitBy && this.t - p.lastHitT < 4 ? p.lastHitBy : null, "fall");
   }
   accel(p, wish, ws, acc, dt) {
@@ -1491,6 +1519,7 @@ class Game {
     p.anim.land = Math.min(1, impact / 12);
     if (p.padFlight) { p.padFlight = false; this.emit("land", { p, impact: 0 }); return; }
     this.emit("land", { p, impact });
+    if (impact > 13.5 && this.role === "client") { if (this.net) this.net.send({ t: "fall", d: Math.round((impact - 13.5) * 6) }); return; }
     if (impact > 13.5) this.damage(p, p.lastHitBy && this.t - p.lastHitT < 3 ? p.lastHitBy : null, Math.round((impact - 13.5) * 6), { w: "fall", zone: "body", pos: p.pos, noArmor: false, fall: true });
   }
 
@@ -1537,15 +1566,16 @@ class Game {
     if (p.cur === "knife") {
       p.anim.swing = 1;
       const d = dirFrom(p.yaw, p.pitch), hit = this.traceHit(p, eye, d, W.range, 0.32);
-      this.emit("shot", { p, w: "knife", hit });
-      if (hit && hit.player) this.damage(hit.player, p, 999, { w: "knife", zone: hit.zone, pos: hit.pos, dir: d, noArmor: true });
+      if (hit && hit.player) this.hit(hit.player, p, 999, { w: "knife", zone: hit.zone, pos: hit.pos, dir: d, noArmor: true });
       else if (hit) this.emit("impact", { pos: hit.pos, n: hit.n, w: "knife" });
+      this.emit("shot", { p, w: "knife", hit });
       return;
     }
     if (p.cur === "rocket") {
       const d = dirFrom(p.yaw, p.pitch);
       const o = vadd(eye, vadd(vscale(d, 0.3), [0, -0.12, 0]));
-      this.proj.push({ type: "rocket", pos: o, vel: vscale(d, W.speed), owner: p, t: 0, quad });
+      if (this.role === "client") { if (this.net) this.net.send({ t: "rocket", o, d }); }
+      else this.proj.push({ type: "rocket", pos: o, vel: vscale(d, W.speed), owner: p, t: 0, quad });
       this.recoil(p, W.kick); this.emit("shot", { p, w: "rocket" }); return;
     }
     // хитскан
@@ -1564,8 +1594,8 @@ class Game {
         let mult = hit.zone === "head" ? W.head : hit.zone === "limb" ? W.limb : 1;
         let dmg = W.dmg * mult;
         if (p.cur === "shotgun" && hit.t > 8) dmg *= Math.max(0.35, 1 - (hit.t - 8) / 25);
-        this.damage(hit.player, p, dmg * quad, { w: p.cur, zone: hit.zone, pos: hit.pos, dir: d, pellet: pellets > 1 });
-      } else this.emit("impact", { pos: hit.pos, n: hit.n, w: p.cur });
+        this.hit(hit.player, p, dmg * quad, { w: p.cur, zone: hit.zone, pos: hit.pos, dir: d, pellet: pellets > 1 });
+      } else { this.emit("impact", { pos: hit.pos, n: hit.n, w: p.cur }); if (this.role === "client" && this.net) this.net.addImpact(hit.pos, hit.n); }
     }
     this.flushPellets(p);
     this.recoil(p, W.kick);
@@ -1590,7 +1620,9 @@ class Game {
   throwGren(p) {
     p.gren--; p.grenT = 0.8; p.protect = 0; p.input.gren = false;
     const d = dirFrom(p.yaw, p.pitch + 0.12), o = vadd(p.eye, vscale(d, 0.4));
-    this.proj.push({ type: "gren", pos: o, vel: vadd(vscale(d, 15), [p.vel[0] * 0.5, p.vel[1] * 0.3, p.vel[2] * 0.5]), owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 });
+    const gv = vadd(vscale(d, 15), [p.vel[0] * 0.5, p.vel[1] * 0.3, p.vel[2] * 0.5]);
+    if (this.role === "client") { if (this.net) this.net.send({ t: "gren", o, v: gv }); }
+    else this.proj.push({ type: "gren", pos: o, vel: gv, owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 });
     this.emit("throw", p);
   }
   projTick(dt) {
@@ -1639,7 +1671,8 @@ class Game {
       const raw = dmg * (1 - dist / radius);
       let dir = vsub(q.center, pos); const dl = vlen(dir) || 1; dir = vscale(dir, 1 / dl); dir[1] += 0.25; dir = vnorm(dir);
       const self = q === owner, k = self ? 0.088 : 0.1;
-      q.vel = vadd(q.vel, vscale(dir, Math.min(18, raw * k))); if (dir[1] > 0) q.onGround = false;
+      const dv = vscale(dir, Math.min(18, raw * k));
+      if (q.remote) { if (this.net) this.net.kb(q, dv); } else { q.vel = vadd(q.vel, dv); if (dir[1] > 0) q.onGround = false; }
       if (q === skip) continue;
       this.damage(q, owner, self ? raw * 0.4 : raw, { w, zone: "body", pos: c, dir, splash: true });
     }
@@ -2275,24 +2308,19 @@ const SND = {
     return D.fade(D.norm(D.drive(x, 2.4)));
   },
   shotgun() {
-    const D = DSP, x = D.buf(0.95), n = x.length;
+    const D = DSP, x = D.buf(0.8), n = x.length;
     D.mix(x, D.env(D.svf(D.noise(n), "hp", 900), 0.0003, 0.007), 1.0);
     D.mix(x, D.env(D.svf(D.noise(n), "lp", (t) => 280 + 2200 * Math.exp(-t / 0.035), 0.8), 0.001, 0.09), 1.3);
     D.mix(x, D.thump(n, 120, 38, 0.07), 1.2);
-    D.mix(x, D.env(D.svf(D.noise(n), "lp", 450), 0.02, 0.22), 0.3);
-    // перезарядка помпой
-    D.mix(x, D.click(Math.floor(0.03 * D.sr), 1900, 0.008, 3), 0.35, 0.5);
-    D.mix(x, D.click(Math.floor(0.03 * D.sr), 2600, 0.006, 3), 0.35, 0.64);
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", (t) => 160 + 500 * Math.exp(-t / 0.2)), 0.02, 0.2), 0.35);
     return D.fade(D.norm(D.drive(x, 3)));
   },
   sniper() {
-    const D = DSP, x = D.buf(1.3), n = x.length;
+    const D = DSP, x = D.buf(1.1), n = x.length;
     D.mix(x, D.env(D.svf(D.noise(n), "hp", 3200), 0.0002, 0.0025), 1.3);
     D.mix(x, D.env(D.svf(D.noise(n), "lp", (t) => 450 + 3500 * Math.exp(-t / 0.03), 0.9), 0.0008, 0.07), 1.2);
     D.mix(x, D.thump(n, 95, 32, 0.09), 1.3);
     D.mix(x, D.env(D.svf(D.noise(n), "lp", (t) => 180 + 500 * Math.exp(-t / 0.3)), 0.03, 0.38), 0.4);
-    D.mix(x, D.click(Math.floor(0.03 * D.sr), 2200, 0.006, 3), 0.25, 0.82);
-    D.mix(x, D.click(Math.floor(0.03 * D.sr), 3000, 0.005, 3), 0.25, 0.98);
     return D.fade(D.norm(D.drive(x, 2.6)));
   },
   rocket() {
@@ -2319,12 +2347,42 @@ const SND = {
   hit() { const D = DSP, x = D.thump(Math.floor(0.06 * D.sr), 1900, 1700, 0.018, 0.0005); return D.fade(D.norm(x, 0.5)); },
   head() { const D = DSP, x = D.buf(0.35), n = x.length; D.mix(x, D.thump(n, 2500, 2480, 0.09, 0.0005), 0.7); D.mix(x, D.thump(n, 3750, 3740, 0.05, 0.0005), 0.35); return D.fade(D.norm(x, 0.6)); },
   kill() { const D = DSP, x = D.buf(0.4), n = x.length; D.mix(x, D.thump(n, 880, 880, 0.06, 0.002), 0.6); D.mix(x, D.thump(n, 1320, 1320, 0.1, 0.002), 0.6, 0.08); return D.fade(D.norm(x, 0.55)); },
-  pain() { return DSPfade(DSP.voice(0.32, rand(170, 210), 110, [[700, 1, 4], [1150, 0.6, 5], [2600, 0.15, 6]], 0.12), 0.75); },
-  death() { return DSPfade(DSP.voice(0.95, 190, 60, [[620, 1, 4], [1000, 0.7, 5], [2400, 0.15, 6]], 0.32), 0.85); },
+  pain() {
+    const D = DSP, x = D.buf(0.22), n = x.length;
+    D.mix(x, D.thump(n, 110 + Math.random() * 30, 55, 0.035, 0.001), 1);
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", 900, 0.7), 0.001, 0.025), 0.7);
+    D.mix(x, D.env(D.svf(D.noise(n), "bp", (t) => 500 + 300 * Math.exp(-t / 0.03), 1.2), 0.004, 0.04), 0.35, 0.008);
+    return D.fade(D.norm(D.drive(x, 1.5), 0.7));
+  },
+  death() {
+    const D = DSP, x = D.buf(1.0), n = x.length;
+    D.mix(x, D.thump(n, 100, 45, 0.05, 0.001), 1);
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", 800, 0.7), 0.001, 0.04), 0.8);
+    // тело падает: два глухих удара и бряцание снаряжения
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", 220, 0.7), 0.003, 0.05), 0.9, 0.38);
+    D.mix(x, D.thump(n, 70, 40, 0.05, 0.002), 0.7, 0.38);
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", 260, 0.7), 0.003, 0.04), 0.6, 0.55);
+    for (let k = 0; k < 4; k++) D.mix(x, D.env(D.svf(D.noise(Math.floor(0.04 * D.sr)), "bp", 2500 + Math.random() * 2000, 1.5), 0.0005, 0.006), 0.12, 0.4 + k * 0.04 + Math.random() * 0.03);
+    return D.fade(D.norm(D.drive(x, 1.4), 0.75));
+  },
   gib() { const D = DSP, x = D.buf(0.6); for (let k = 0; k < 5; k++) D.mix(x, D.env(D.svf(D.noise(x.length), "lp", 700 + Math.random() * 500, 1.5), 0.002, 0.05), 0.8, k * 0.06); return D.fade(D.norm(x, 0.8)); },
-  step() { const D = DSP, x = D.buf(0.12), n = x.length; D.mix(x, D.env(D.svf(D.noise(n), "lp", 260 + Math.random() * 80), 0.002, 0.025), 1); D.mix(x, D.env(D.svf(D.noise(n), "hp", 2500), 0.001, 0.012), 0.12, 0.01); return D.fade(D.norm(x, 0.5)); },
-  snowstep() { const D = DSP, x = D.buf(0.16), n = x.length; for (let k = 0; k < 6; k++) D.mix(x, D.click(Math.floor(0.02 * D.sr), 900 + Math.random() * 1500, 0.004, 1.2), 0.5 * Math.random() + 0.2, k * 0.012); D.mix(x, D.env(D.svf(D.noise(n), "lp", 300), 0.003, 0.03), 0.6); return D.fade(D.norm(x, 0.45)); },
-  jump() { const D = DSP, x = D.buf(0.12); D.mix(x, D.env(D.svf(D.noise(x.length), "bp", 700, 1), 0.01, 0.03)); return D.fade(D.norm(x, 0.35)); },
+  step() {
+    const D = DSP, x = D.buf(0.12), n = x.length, f = 0.85 + Math.random() * 0.3;
+    D.mix(x, D.env(D.svf(D.noise(n), "bp", 380 * f, 0.8), 0.0008, 0.011), 1);
+    D.mix(x, D.env(D.svf(D.noise(n), "bp", 850 * f, 1), 0.0006, 0.007), 0.45, 0.032 + Math.random() * 0.01);
+    D.mix(x, D.env(D.svf(D.noise(n), "hp", 3200), 0.0004, 0.004), 0.12, 0.033);
+    return D.fade(D.norm(x, 0.45));
+  },
+  snowstep() {
+    const D = DSP, x = D.buf(0.2), n = x.length, g = new Float32Array(n);
+    // хруст: много крошечных щелчков снежинок
+    for (let k = 0; k < 70; k++) { const at = Math.floor((0.005 + Math.pow(Math.random(), 1.6) * 0.15) * D.sr), len = Math.floor((0.0005 + Math.random() * 0.002) * D.sr), a = Math.random(); for (let i = 0; i < len && at + i < n; i++) g[at + i] += a * (1 - i / len); }
+    const nz = D.noise(n); for (let i = 0; i < n; i++) nz[i] *= Math.min(1, g[i]);
+    D.mix(x, D.svf(D.svf(nz, "hp", 900), "lp", 5500), 1);
+    D.mix(x, D.env(D.svf(D.noise(n), "lp", 180), 0.004, 0.03), 0.35);
+    return D.fade(D.norm(x, 0.4));
+  },
+  jump() { const D = DSP, x = D.buf(0.16), n = x.length; D.mix(x, D.svf(D.noise(n), "bp", 1800, 0.5)); for (let i = 0; i < n; i++) x[i] *= Math.sin((i / n) * PI) ** 3; return D.fade(D.norm(x, 0.22)); },
   land() { const D = DSP, x = D.buf(0.2), n = x.length; D.mix(x, D.env(D.svf(D.noise(n), "lp", 220), 0.002, 0.04), 1); D.mix(x, D.thump(n, 90, 50, 0.04), 0.5); return D.fade(D.norm(x, 0.6)); },
   pad() { const D = DSP, x = D.buf(0.6), n = x.length; D.mix(x, D.env(D.svf(D.noise(n), "bp", (t) => 300 + 3000 * t / 0.6, 3), 0.02, 0.2), 0.8); D.mix(x, D.thump(n, 180, 900, 0.25, 0.01), 0.3); return D.fade(D.norm(x, 0.6)); },
   pickup() { const D = DSP, x = D.buf(0.3), n = x.length; [660, 880, 1100].forEach((f, i) => D.mix(x, D.thump(n, f, f, 0.05, 0.002), 0.5, i * 0.05)); return D.fade(D.norm(x, 0.45)); },
@@ -2353,6 +2411,30 @@ const SND_CFG = {
 
 class Sfx {
   constructor() { this.ctx = null; this.vol = lsGet("bl_vol", 0.7); this.world = null; this.lp = [0, 0, 0]; this.voices = 0; this.tune = lsGet("bl_snd", {}); this.onPlay = null; }
+  // ── свои звуки (запись с микрофона или файл) — хранятся в браузере ──
+  loadCustom() {
+    this.custom = {};
+    for (const k in SND) {
+      const b64 = lsGet("bl_cs_" + k, null); if (!b64) continue;
+      try { const bin = atob(b64), i16 = new Int16Array(bin.length / 2); for (let i = 0; i < i16.length; i++) i16[i] = (bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8)) << 16 >> 16;
+        const f = new Float32Array(i16.length); for (let i = 0; i < f.length; i++) f[i] = i16[i] / 32768; this.custom[k] = this.mkBuf(f, 22050); } catch (e) {}
+    }
+  }
+  mkBuf(f, sr) { const b = this.ctx.createBuffer(1, f.length, sr); b.copyToChannel(f, 0); return b; }
+  // f — моно-сэмплы любой частоты: обрезаем тишину, нормируем, 22 кГц, до 3 с
+  setCustom(name, f, sr) {
+    let pk = 0; for (const v of f) pk = Math.max(pk, Math.abs(v)); if (pk < 0.005) return false;
+    const th = pk * 0.06; let a = 0, b = f.length - 1; while (a < b && Math.abs(f[a]) < th) a++; while (b > a && Math.abs(f[b]) < th) b--;
+    a = Math.max(0, a - Math.floor(sr * 0.01)); b = Math.min(f.length - 1, b + Math.floor(sr * 0.06));
+    const len = Math.min(Math.floor(((b - a) / sr) * 22050), 22050 * 3), out = new Float32Array(len);
+    for (let i = 0; i < len; i++) { const x = a + (i * sr) / 22050, i0 = Math.floor(x), t = x - i0; out[i] = (lerp(f[i0] || 0, f[i0 + 1] || 0, t) / pk) * 0.9; }
+    for (let i = 0; i < Math.min(400, len); i++) out[len - 1 - i] *= i / 400;
+    const i16 = new Int16Array(len); for (let i = 0; i < len; i++) i16[i] = clamp(Math.round(out[i] * 32767), -32768, 32767);
+    const u8 = new Uint8Array(i16.buffer); let bin = ""; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+    try { localStorage.setItem("bl_cs_" + name, JSON.stringify(btoa(bin))); } catch (e) { alert("Не хватило места в браузере для звука — попробуй покороче"); return false; }
+    this.custom[name] = this.mkBuf(out, 22050); return true;
+  }
+  clearCustom(name) { delete this.custom[name]; try { localStorage.removeItem("bl_cs_" + name); } catch (e) {} }
   setTune(name, t) { if (t) this.tune[name] = t; else delete this.tune[name]; lsSet("bl_snd", this.tune); }
   init() {
     if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
@@ -2367,6 +2449,7 @@ class Sfx {
       const arr = (this.data && this.data[k]) || this.gen(k);
       this.bufs[k] = arr.map((d) => { const b = c.createBuffer(1, d.length, DSP.sr); b.copyToChannel(d, 0); return b; });
     }
+    this.loadCustom();
     this.ambient();
   }
   gen(k) { const n = k === "explode" || k === "bell" || k === "power" ? 2 : 3; return Array.from({ length: n }, () => SND[k]()); }
@@ -2395,7 +2478,8 @@ class Sfx {
     }
     if (this.onPlay) this.onPlay({ name, pos, who, dist, occl, t: performance.now() });
     if (this.voices > 48 && (dist > 15 || g < 0.4)) return;
-    const src = c.createBufferSource(); src.buffer = pick(this.bufs[name]); src.playbackRate.value = (1 + rand(-0.05, 0.05)) * (tn.pitch ?? 1);
+    const cust = this.custom && this.custom[name];
+    const src = c.createBufferSource(); src.buffer = cust || pick(this.bufs[name]); src.playbackRate.value = (1 + rand(cust ? -0.03 : -0.05, cust ? 0.03 : 0.05)) * (tn.pitch ?? 1);
     const gn = c.createGain(); gn.gain.value = g * (occl ? 0.55 : 1);
     src.connect(gn); let tail = gn;
     if (tn.bright && tn.bright < 19000) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = tn.bright; tail.connect(f); tail = f; }
@@ -2443,6 +2527,11 @@ function boot() {
   applyQuality();
   newGame();
   buildMenu();
+  fbInit(); onlineUI();
+  $("#mOnline").addEventListener("click", () => NET.play());
+  $("#mLogin").addEventListener("click", () => { if (FB.user) { if (NET.mode) NET.leave(); FB.auth.signOut(); } else fbLogin(); });
+  // фоновая вкладка хоста: rAF засыпает, а игра для остальных должна идти
+  setInterval(() => { if (NET.mode === "host" && performance.now() - lastTime > 120) simStep(Math.min(0.1, (performance.now() - lastTime) / 1000), performance.now()); }, 50);
   bindInput();
   requestAnimationFrame(loop);
   if (TEST) window.__B = { get game() { return game; }, get me() { return me; }, start, R, fx, keys, mouse, SET, setPaused: (v) => (paused = v) };
@@ -2456,6 +2545,7 @@ function newGame() {
 }
 // число и сложность ботов
 function syncBots() {
+  if (game.role === "client") return;
   const bots = game.players.filter((p) => p.bot);
   while (bots.length > SET.bots) game.removePlayer(bots.pop());
   for (const b of bots) b.bot = new Bot(game, b, SET.diff);
@@ -2468,7 +2558,7 @@ function syncBots() {
 function start() {
   sfx.init();
   if (!me) { me = game.addPlayer({ name: SET.nick || "Лошок", skin: SET.skin, human: true, local: true, spawnW: SET.spawnW }); started = true; }
-  else { me.name = SET.nick || "Лошок"; me.skin = SET.skin; }
+  else if (!NET.mode) { me.name = SET.nick || "Лошок"; me.skin = SET.skin; }
   paused = false; $("#menu").hidden = true; $("#hud").hidden = false;
   if (SET.fs && !document.fullscreenElement && document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().then(() => { try { navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(); } catch (e) {} }).catch(() => {});
@@ -2593,10 +2683,10 @@ function bindInput() {
     if (c === "KeyQ") me.input.prev = true;
     if (c === "KeyR") me.input.reload = true;
     if (c === "KeyG") me.input.gren = true;
-    if (c === "KeyV") game.vote(me);
+    if (c === "KeyV") doVote();
   });
   document.addEventListener("keyup", (e) => { keys[e.code] = false; if (e.code === "Tab") { $("#tab").hidden = true; e.preventDefault(); } });
-  window.addEventListener("beforeunload", (e) => { if (started && !paused) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if ((started && !paused) || NET.mode === "host") { e.preventDefault(); e.returnValue = ""; } });
   window.addEventListener("blur", () => { keys = {}; mouse.l = mouse.r = false; if (TEST) window.__B.keys = keys; });
 }
 function readInput() {
@@ -2607,18 +2697,26 @@ function readInput() {
   i.fire = mouse.l; i.alt = mouse.r;
 }
 function chooseSpawnW(w) { SET.spawnW = w; saveSet(); if (me) me.spawnW = w; document.querySelectorAll("#dead [data-w]").forEach((b) => b.classList.toggle("on", b.dataset.w === w)); }
-function tryRespawn() { if (me && me.dead) game.respawn(me, SET.spawnW); }
+let respT = 0;
+function tryRespawn() { if (!me || !me.dead) return; if (NET.mode === "client") { if (me.deadT > 1.2 && performance.now() - respT > 700) { respT = performance.now(); NET.send({ t: "resp", w: SET.spawnW }); } } else game.respawn(me, SET.spawnW); }
+function doVote() { if (!me) return; if (NET.mode === "client") NET.send({ t: "vote" }); else game.vote(me); }
 
 // ── главный цикл ──
-function loop(now) {
-  requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - lastTime) / 1000 || 0); lastTime = now; timeS += dt;
-  const sim = !paused || !me;
+function simStep(dt, now) {
+  lastTime = now; timeS += dt;
+  const sim = !paused || !me || !!NET.mode;
   if (sim) {
     acc += dt; let n = 0;
     while (acc >= DT && n < 24) { readInput(); game.tick(DT); acc -= DT; n++; }
     if (n >= 24) acc = 0;
   }
+  NET.update(dt);
+  return sim;
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - lastTime) / 1000 || 0);
+  const sim = simStep(dt, now);
   if (me && !paused) {
     // перезарядка автоматически при пустом магазине
     if (me.alive && me.recoilV) { me.recoilV = Math.max(0, me.recoilV - dt * 8); }
@@ -2819,7 +2917,7 @@ function buildMenu() {
   $("#mNick").addEventListener("input", (e) => { SET.nick = e.target.value.slice(0, 18); saveSet(); if (me) me.name = SET.nick || "Лошок"; });
   sk.addEventListener("click", (e) => { const b = e.target.closest(".skin"); if (!b) return; SET.skin = b.dataset.s; saveSet(); if (me) me.skin = SET.skin; sync(); });
   dif.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; SET.diff = b.dataset.d; saveSet(); syncBots(); sync(); });
-  mapSel.addEventListener("change", () => { SET.map = +mapSel.value; saveSet(); if (!started) newGame(); else { game.loadMap(SET.map); } });
+  mapSel.addEventListener("change", () => { SET.map = +mapSel.value; saveSet(); if (!started) newGame(); else if (game.role !== "client") { game.loadMap(SET.map); } });
   $("#mBots").addEventListener("input", (e) => { SET.bots = +e.target.value; saveSet(); syncBots(); sync(); });
   $("#mSens").addEventListener("input", (e) => { SET.sens = +e.target.value; saveSet(); sync(); });
   $("#mFov").addEventListener("input", (e) => { SET.fov = +e.target.value; saveSet(); sync(); });
@@ -2828,8 +2926,8 @@ function buildMenu() {
   $("#mFs").addEventListener("change", (e) => { SET.fs = e.target.checked; saveSet(); });
   $("#mGo").addEventListener("click", () => start());
   $("#mFull").addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
-  $("#mVote").addEventListener("click", () => { if (me) { game.vote(me); start(); } });
-  $("#mRestart").addEventListener("click", () => { if (me) { game.removePlayer(me); me = null; } started = false; newGame(); showMenu(false); });
+  $("#mVote").addEventListener("click", () => { if (me) { doVote(); start(); } });
+  $("#mRestart").addEventListener("click", () => { if (NET.mode) { NET.leave(); onlineUI(); showMenu(false); return; } if (me) { game.removePlayer(me); me = null; } started = false; newGame(); showMenu(false); });
   document.querySelectorAll("#dead [data-w]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); chooseSpawnW(b.dataset.w); }));
   el("slots").innerHTML = WORDER.map((w, i) => `<i>${i + 1} ${WEAPONS[w].icon}</i>`).join("");
 }
@@ -2859,7 +2957,7 @@ const DEV = {
     el.innerHTML = `<div class="dh"><b>🛠 Режим разработчика</b><span id="dFps"></span><button id="dX" title="Закрыть (F2)">✕</button></div>
       <details open><summary>Звуки — прослушать и настроить</summary>
         <div class="dRow">Откуда играть: <select id="dWhere"><option value="head">в голове (как свой)</option><option value="front">спереди, 6 м</option><option value="left">слева, 6 м</option><option value="right">справа, 6 м</option><option value="back">сзади, 6 м</option><option value="far">далеко, 35 м</option><option value="wall">за стеной, 10 м</option></select></div>
-        <p class="dNote">▶ — прослушать. Ползунки: громкость, высота (заодно длина), яркость (убрать верха). Сохраняется у тебя в браузере.</p>
+        <p class="dNote">▶ — прослушать. Ползунки: громкость, высота (заодно длина), яркость (убрать верха). 🎙 — записать свой звук голосом (2 секунды), 📁 — поставить свой файл (mp3/wav), ✖ — вернуть встроенный. Всё сохраняется только у тебя в браузере.</p>
         <div id="dSnd"></div>
         <div class="dRow"><button id="dCopy">📋 Скопировать настройки звука</button><button id="dReset">Сбросить всё</button></div>
         <textarea id="dOut" readonly hidden></textarea>
@@ -2879,7 +2977,13 @@ const DEV = {
     // звуки
     const box = el.querySelector("#dSnd");
     box.innerHTML = SND_GROUPS.map(([g, list]) => `<h4>${g}</h4>` + list.map((k) => this.row(k)).join("")).join("");
-    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; if (b.dataset.a === "play") this.play(k); if (b.dataset.a === "reset") { sfx.setTune(k, null); this.syncRow(k); this.play(k); } });
+    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; if (b.dataset.a === "play") this.play(k); if (b.dataset.a === "reset") { sfx.setTune(k, null); this.syncRow(k); this.play(k); }
+      if (b.dataset.a === "rec") this.record(k, b);
+      if (b.dataset.a === "file") { this.fileFor = k; this.fileIn.click(); }
+      if (b.dataset.a === "del") { sfx.init(); sfx.clearCustom(k); this.syncRow(k); this.play(k); } });
+    this.fileIn = document.createElement("input"); this.fileIn.type = "file"; this.fileIn.accept = "audio/*"; this.fileIn.hidden = true; document.body.appendChild(this.fileIn);
+    this.fileIn.addEventListener("change", async () => { const f = this.fileIn.files[0], k = this.fileFor; this.fileIn.value = ""; if (!f || !k) return; sfx.init();
+      try { const buf = await sfx.ctx.decodeAudioData(await f.arrayBuffer()); if (sfx.setCustom(k, buf.getChannelData(0), buf.sampleRate)) { this.syncRow(k); this.play(k); } } catch (e) { alert("Не получилось прочитать файл: нужен mp3, wav или ogg"); } });
     box.addEventListener("input", (e) => { const r = e.target.closest(".snd"); if (!r) return; const k = r.dataset.k; const v = (n) => +r.querySelector(`[data-p="${n}"]`).value;
       sfx.setTune(k, { vol: v("vol") / 100, pitch: v("pitch") / 100, bright: Math.round(500 * Math.pow(40, v("bright") / 100)) }); this.syncRow(k); });
     box.addEventListener("change", (e) => { const r = e.target.closest(".snd"); if (r) this.play(r.dataset.k); });
@@ -2902,7 +3006,7 @@ const DEV = {
   row(k) {
     return `<div class="snd" data-k="${k}"><button data-a="play" data-k="${k}" title="Прослушать">▶</button><div class="sn"><b>${SND_LABEL[k]}</b><small>${k}</small></div>
       <div class="sl"><label>громк <input type="range" data-p="vol" min="0" max="200" step="5"></label><label>высота <input type="range" data-p="pitch" min="50" max="200" step="5"></label><label>яркость <input type="range" data-p="bright" min="0" max="100" step="1"></label></div>
-      <output></output><button data-a="reset" data-k="${k}" title="Сбросить">↺</button></div>`;
+      <output></output><span class="cb"><button data-a="rec" data-k="${k}" title="Записать свой звук с микрофона (2 с)">🎙</button><button data-a="file" data-k="${k}" title="Загрузить свой звук из файла">📁</button><button data-a="del" data-k="${k}" title="Вернуть встроенный звук">✖</button><button data-a="reset" data-k="${k}" title="Сбросить ползунки">↺</button></span></div>`;
   },
   syncRow(k) {
     const r = this.el.querySelector(`.snd[data-k="${k}"]`); if (!r) return; const t = sfx.tune[k] || {};
@@ -2910,6 +3014,16 @@ const DEV = {
     r.querySelector('[data-p="vol"]').value = vol; r.querySelector('[data-p="pitch"]').value = pitch; r.querySelector('[data-p="bright"]').value = br;
     r.querySelector("output").textContent = `${vol}% · ${pitch}% · ${br >= 99 ? "без фильтра" : (t.bright / 1000).toFixed(1) + " кГц"}`;
     r.classList.toggle("ch", !!sfx.tune[k]);
+    const own = !!(sfx.custom && sfx.custom[k]); r.classList.toggle("own", own); r.querySelector('[data-a="del"]').hidden = !own;
+    if (own) r.querySelector("output").textContent += " · 🎙 свой звук";
+  },
+  async record(k, btn) {
+    sfx.init();
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } }); } catch (e) { alert("Нет доступа к микрофону — разреши его в браузере"); return; }
+    const rec = new MediaRecorder(st), chunks = []; rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = async () => { st.getTracks().forEach((t) => t.stop()); btn.textContent = "🎙";
+      try { const buf = await sfx.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()); if (sfx.setCustom(k, buf.getChannelData(0), buf.sampleRate)) { this.syncRow(k); this.play(k); } else alert("Тихо — ничего не записалось"); } catch (e) { alert("Не получилось записать"); } };
+    rec.start(); let n = 2; btn.textContent = "🔴" + n; const iv = setInterval(() => { n--; if (n > 0) btn.textContent = "🔴" + n; else { clearInterval(iv); rec.stop(); } }, 1000);
   },
   play(k) {
     sfx.init();
@@ -2920,6 +3034,7 @@ const DEV = {
   },
   toggle(v) {
     this.open = v ?? !this.open; this.el.hidden = !this.open;
+    if (this.open) { sfx.init(); Object.keys(SND_LABEL).forEach((k) => this.syncRow(k)); }
   },
   onSound(ev) {
     if (!this.open && !this.showFps) return;
@@ -2953,6 +3068,424 @@ const DEV = {
 };
 window.addEventListener("load", () => DEV.init());
 
+// ═══ Онлайн: хост в браузере, WebRTC между игроками, знакомство через Firebase ═══
+const FBCFG = {
+  apiKey: "AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI", authDomain: "ruletka-f12df.firebaseapp.com",
+  databaseURL: "https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app", projectId: "ruletka-f12df", storageBucket: "ruletka-f12df.firebasestorage.app",
+};
+const ICE = [
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
+  { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
+];
+const ROOM = "poker/battle/room", SIG = "poker/battle/sig";
+const FWD = new Set(["shot", "impact", "dmg", "dmgNum", "kill", "explode", "pad", "power", "powerEnd", "streak", "spree", "respawn", "roundEnd", "vote", "voteOk", "throw", "bounce", "reload", "switch", "empty", "itemBack"]);
+const FB = { user: null, me: null, db: null, auth: null, off: 0, worker: "", ok: false };
+
+function fbInit() {
+  if (!window.firebase) return;
+  try { firebase.initializeApp(FBCFG); } catch (e) {}
+  FB.auth = firebase.auth(); FB.db = firebase.database(); FB.ok = true;
+  FB.db.ref(".info/serverTimeOffset").on("value", (s) => (FB.off = s.val() || 0));
+  FB.db.ref("poker/config").on("value", (s) => { const v = s.val(); FB.worker = (v && v.worker) || ""; });
+  FB.db.ref(ROOM).on("value", (s) => { NET.room = s.val(); onlineUI(); });
+  let meRef = null, meFn = null;
+  FB.auth.onAuthStateChanged((u) => {
+    FB.user = u || null;
+    if (meRef) meRef.off("value", meFn);
+    if (u) { meRef = FB.db.ref("poker/users/" + u.uid); meFn = (s) => { FB.me = s.val(); onlineUI(); }; meRef.on("value", meFn); } else FB.me = null;
+    onlineUI();
+  });
+}
+function fbLogin() {
+  if (!FB.auth) return;
+  const P = new firebase.auth.GoogleAuthProvider();
+  FB.auth.signInWithPopup(P).catch((e) => { if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) FB.auth.signInWithRedirect(P); });
+}
+async function wapi(action, data) {
+  if (!FB.user || !FB.worker) return null;
+  try { const tok = await FB.user.getIdToken(); const r = await fetch(FB.worker, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ action, ...data }) }); return await r.json(); } catch (e) { return null; }
+}
+const myName = () => String((FB.me && FB.me.name) || SET.nick || "Лошок").slice(0, 18);
+function iceDone(pc, ms = 3500) {
+  return new Promise((res) => {
+    if (pc.iceGatheringState === "complete") return res();
+    const t = setTimeout(res, ms);
+    pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } });
+  });
+}
+const r2 = (v) => Math.round(v * 100) / 100;
+
+const NET = {
+  mode: null, room: null, conns: new Map(), host: null, pend: { hits: [], imp: [] }, acc: 0, stAcc: 0, seen: new Set(), lastSnap: 0,
+  fresh(room) { return !!(room && room.host && Date.now() + FB.off - (room.seen || 0) < 9000); },
+  // ── вход в онлайн: есть живой хост — подключаемся, нет — становимся хостом ──
+  async play() {
+    if (!FB.user) { fbLogin(); return; }
+    if (this.mode) { start(); return; }
+    sfx.init();
+    onlineMsg("Подключаемся…");
+    const room = (await FB.db.ref(ROOM).once("value")).val();
+    try {
+      if (this.fresh(room) && room.host !== FB.user.uid) {
+        try { await this.startClient(room.host, room.hostName); }
+        catch (e) { this.leave(true); onlineMsg("Повторная попытка…"); await this.startClient(room.host, room.hostName); }
+      } else await this.startHost();
+    } catch (e) { onlineMsg(e.message || "Не получилось подключиться"); this.leave(true); }
+  },
+  // ═════ ХОСТ ═════
+  async startHost() {
+    const uid = FB.user.uid;
+    await FB.db.ref(SIG + "/" + uid).remove();
+    if (me) { game.removePlayer(me); me = null; }
+    game = new Game({ map: SET.map, renderer: R, role: "host" }); game.net = this;
+    attachBots(game); wire(game); syncBots(); fx.clear(); sfx.setAmbient(game.map.id === "ice");
+    me = game.addPlayer({ name: myName(), skin: SET.skin, human: true, local: true, spawnW: SET.spawnW, uid });
+    this.mode = "host"; this.conns = new Map(); this.seen = new Set();
+    const emit0 = game.emit.bind(game);
+    game.emit = (e, d) => { emit0(e, d); this.hostEvent(e, d); };
+    this.beat(); this.hbI = setInterval(() => this.beat(), 2000);
+    try { FB.db.ref(ROOM).onDisconnect().remove(); } catch (e) {}
+    this.sigRef = FB.db.ref(SIG + "/" + uid);
+    this.sigFn = (s) => { const all = s.val() || {}; for (const [cu, v] of Object.entries(all)) if (v && v.offer && !v.answer && !this.seen.has(cu + ":" + v.t)) { this.seen.add(cu + ":" + v.t); this.accept(cu, v).catch(() => {}); } };
+    this.sigRef.on("value", this.sigFn);
+    started = true; onlineMsg("");
+    start();
+    message("Ты хост. Друзья заходят на эту же страницу и жмут «Играть онлайн»");
+  },
+  beat() {
+    if (this.mode !== "host" || !FB.user) return;
+    const players = {}; for (const p of game.players) if (p.human) players[p.uid || "p" + p.id] = p.name;
+    FB.db.ref(ROOM).set({ host: FB.user.uid, hostName: myName(), seen: Date.now() + FB.off, map: game.mapIdx, players });
+  },
+  async accept(cuid, v) {
+    const old = this.conns.get(cuid); if (old) this.drop(old, true);
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const c = { last: performance.now(), uid: cuid, pc, name: String(v.name || "Лошок").slice(0, 18), skin: SKINS.some((s) => s.id === v.skin) ? v.skin : "monk", r: null, u: null, p: null };
+    this.conns.set(cuid, c);
+    pc.ondatachannel = (e) => { const ch = e.channel; ch.onmessage = (m) => this.hostMsg(c, m.data); if (ch.label === "r") { c.r = ch; ch.onclose = () => this.drop(c); } else c.u = ch; };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === "failed" || pc.connectionState === "closed") this.drop(c); };
+    await pc.setRemoteDescription({ type: "offer", sdp: v.offer });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await iceDone(pc);
+    await FB.db.ref(SIG + "/" + FB.user.uid + "/" + cuid + "/answer").set(pc.localDescription.sdp);
+  },
+  drop(c, silent) {
+    if (c.dropped) return; c.dropped = true;
+    try { c.pc.close(); } catch (e) {}
+    if (this.conns.get(c.uid) === c) this.conns.delete(c.uid);
+    if (c.p) { game.removePlayer(c.p); this.bcast({ t: "leave", id: c.p.id }); if (!silent) feedText(`${c.p.name} вышел`); c.p = null; }
+    try { FB.db.ref(SIG + "/" + FB.user.uid + "/" + c.uid).remove(); } catch (e) {}
+  },
+  pinfo(p) { return { id: p.id, name: p.name, skin: p.skin, human: p.human, uid: p.uid || "", bot: p.bot ? p.bot.diff : null, dead: p.dead }; },
+  out(c, m, unrel) { const ch = unrel && c.u && c.u.readyState === "open" ? c.u : c.r; if (ch && ch.readyState === "open") { try { ch.send(typeof m === "string" ? m : JSON.stringify(m)); } catch (e) {} } },
+  bcast(m, except, unrel) { const s = JSON.stringify(m); for (const c of this.conns.values()) if (c.p && c !== except) this.out(c, s, unrel); },
+  spawnMsg(p) { return { t: "spawned", pos: p.pos, yaw: p.yaw, w: p.spawnW }; },
+  hostMsg(c, data) {
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    c.last = performance.now();
+    const p = c.p;
+    if (m.t === "hello") {
+      if (c.p) return;
+      const np = game.addPlayer({ name: c.name, skin: c.skin, human: true, uid: c.uid, spawnW: WEAPONS[m.w] && WEAPONS[m.w].mag ? m.w : "rifle" });
+      np.remote = c; c.p = np;
+      this.out(c, { t: "welcome", you: np.id, map: game.mapIdx, rl: game.roundLeft, players: game.players.map((q) => this.pinfo(q)) });
+      this.out(c, this.spawnMsg(np));
+      this.bcast({ t: "join", pl: this.pinfo(np) }, c);
+      feedText(`${np.name} зашёл в игру`); this.beat();
+      return;
+    }
+    if (!p) return;
+    if (m.t === "s") {
+      if (p.dead) return;
+      p.netT = { pos: m.p, vel: m.v, yaw: m.y, pitch: m.pi }; p.crouch = !!m.c; p.h = m.c ? PHC : PH; p.onGround = !!m.g;
+      if (WEAPONS[m.w] && m.w !== p.cur) p.cur = m.w; p.input.alt = !!m.sc;
+      return;
+    }
+    if (m.t === "shot") {
+      if (p.dead) return; p.protect = 0; p.anim.kick = 1; if (m.w === "knife") p.anim.swing = 1;
+      const W = WEAPONS[m.w]; if (!W) return;
+      game.emit("shot", { p, w: m.w, origin: m.o, hits: (m.e || []).slice(0, 12).map((end) => ({ end })), src: c.uid });
+      for (const q of (m.im || []).slice(0, 12)) game.emit("impact", { pos: q.pos, n: q.n, w: m.w, src: c.uid });
+      for (const h of (m.h || []).slice(0, 12)) {
+        const v = game.byId(h.v); if (!v || v.dead || v === p) continue;
+        if (vdist(v.pos, p.pos) > (m.w === "knife" ? 4 : 260)) continue;
+        const cap = m.w === "knife" ? 999 : m.w === "sniper" ? 999 : 200;
+        game.damage(v, p, clamp(+h.d || 0, 0, cap), { w: m.w, zone: h.z, pos: h.pos, dir: h.dir, pellet: !!h.pel, noArmor: m.w === "knife" });
+      }
+      game.flushPellets(p);
+      return;
+    }
+    if (m.t === "rocket") { if (p.dead) return; p.protect = 0; p.anim.kick = 1; game.proj.push({ type: "rocket", pos: m.o, vel: vscale(vnorm(m.d), WEAPONS.rocket.speed), owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 }); game.emit("shot", { p, w: "rocket", src: c.uid }); return; }
+    if (m.t === "gren") { if (p.dead) return; p.protect = 0; game.proj.push({ type: "gren", pos: m.o, vel: m.v, owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 }); game.emit("throw", p); return; }
+    if (m.t === "fall") { if (!p.dead) game.damage(p, p.lastHitBy && game.t - p.lastHitT < 3 ? p.lastHitBy : null, clamp(+m.d || 0, 0, 200), { w: "fall", zone: "body", pos: p.pos, fall: true }); return; }
+    if (m.t === "void") { if (!p.dead) game.kill(p, p.lastHitBy && game.t - p.lastHitT < 4 ? p.lastHitBy : null, "fall"); return; }
+    if (m.t === "resp") { game.respawn(p, m.w); return; }
+    if (m.t === "vote") { game.vote(p); return; }
+    if (m.t === "snd" && ["reload", "switch", "empty"].includes(m.n)) { game.emit(m.n, p); return; }
+  },
+  // события хоста → игрокам
+  hostEvent(e, d) {
+    if (e === "respawn" && d.remote) { this.out(d.remote, this.spawnMsg(d)); }
+    if (e === "pickup" && d.p.remote) { this.out(d.p.remote, { t: "pick", i: game.items.indexOf(d.it) }); return; }
+    if (e === "map") { this.bcast({ t: "map", i: game.mapIdx }); for (const c of this.conns.values()) if (c.p) this.out(c, this.spawnMsg(c.p)); this.beat(); return; }
+    if (e === "kill" && d.coins && d.attacker && d.victim && d.attacker.uid && d.victim.uid) wapi("battleKill", { killer: d.attacker.uid, victim: d.victim.uid, coins: d.coins });
+    if (!FWD.has(e)) return;
+    let except = null;
+    if (d && d.src) except = this.conns.get(d.src);
+    else if (d instanceof Player && d.remote) except = d.remote;
+    this.bcast({ t: "ev", e, d: this.ser(d) }, except);
+  },
+  ser(d) {
+    return JSON.parse(JSON.stringify(d, (k, v) => {
+      if (k === "remote" || k === "game" || k === "bot") return undefined;
+      if (v instanceof Player) return { __p: v.id };
+      if (v && typeof v === "object" && v.build && v.env) return { __m: MAPS.indexOf(v) };
+      if (v && typeof v === "object" && v.def && v.type && game.items.includes(v)) return { __it: game.items.indexOf(v) };
+      return v;
+    }));
+  },
+  revive(d) {
+    const f = (v) => {
+      if (Array.isArray(v)) return v.map(f);
+      if (v && typeof v === "object") {
+        if (v.__p !== undefined) return game.byId(v.__p);
+        if (v.__m !== undefined) return MAPS[v.__m];
+        if (v.__it !== undefined) return game.items[v.__it];
+        const o = {}; for (const k in v) o[k] = f(v[k]); return o;
+      }
+      return v;
+    };
+    return f(d);
+  },
+  snapshot() {
+    const P = game.players.map((p) => [p.id, r2(p.pos[0]), r2(p.pos[1]), r2(p.pos[2]), r2(p.vel[0]), r2(p.vel[1]), r2(p.vel[2]), r2(p.yaw), r2(p.pitch),
+      (p.dead ? 1 : 0) | (p.crouch ? 2 : 0) | (p.onGround ? 4 : 0) | (p.scoped ? 8 : 0), WORDER.indexOf(p.cur), Math.round(p.hp), Math.round(p.armor),
+      r2(p.pw.quad), r2(p.pw.invis), r2(p.pw.haste), r2(Math.max(0, p.protect || 0))]);
+    const Rr = game.proj.map((q) => [q.type === "rocket" ? 0 : 1, r2(q.pos[0]), r2(q.pos[1]), r2(q.pos[2]), r2(q.vel[0]), r2(q.vel[1]), r2(q.vel[2])]);
+    return { t: "S", rl: Math.round(game.roundLeft), it: game.items.map((it) => (it.t > 0 ? 0 : 1)).join(""), P, R: Rr };
+  },
+  // ═════ КЛИЕНТ ═════
+  async startClient(hostUid, hostName) {
+    const uid = FB.user.uid; this.mode = "client"; this.hostUid = hostUid;
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const r = pc.createDataChannel("r", { ordered: true }), u = pc.createDataChannel("u", { ordered: false, maxRetransmits: 0 });
+    this.host = { pc, r, u };
+    r.onmessage = (m) => this.clientMsg(m.data); u.onmessage = (m) => this.clientMsg(m.data);
+    r.onopen = () => r.send(JSON.stringify({ t: "hello", w: SET.spawnW }));
+    r.onclose = () => this.lost();
+    pc.onconnectionstatechange = () => { if (pc.connectionState === "failed") this.lost(); };
+    await pc.setLocalDescription(await pc.createOffer());
+    await iceDone(pc);
+    const ref = FB.db.ref(SIG + "/" + hostUid + "/" + uid); this.sigRef = ref;
+    await ref.set({ offer: pc.localDescription.sdp, name: myName(), skin: SET.skin, t: Date.now() });
+    this.sigFn = async (s) => { const v = s.val(); if (v && v.answer && !pc.currentRemoteDescription) { try { await pc.setRemoteDescription({ type: "answer", sdp: v.answer }); } catch (e) {} } };
+    ref.on("value", this.sigFn);
+    onlineMsg(`Подключаемся к ${hostName || "хосту"}…`);
+    await new Promise((res, rej) => { this.joinWait = res; this.joinT = setTimeout(() => rej(new Error("Не получилось подключиться к хосту. Попробуй ещё раз или попроси хоста перезайти.")), 20000); });
+  },
+  send(m, unrel) { if (this.mode !== "client" || !this.host) return; const ch = unrel && this.host.u.readyState === "open" ? this.host.u : this.host.r; if (ch.readyState === "open") { try { ch.send(JSON.stringify(m)); } catch (e) {} } },
+  addHit(v, amount, k) { this.pend.hits.push({ v: v.id, d: Math.round(amount * 10) / 10, z: k.zone, pos: k.pos, dir: k.dir, pel: k.pellet ? 1 : 0 }); },
+  addImpact(pos, n) { this.pend.imp.push({ pos, n }); },
+  kb(q, dv) { if (q.remote) this.out(q.remote, { t: "kb", v: dv }); },
+  clientMsg(data) {
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    this.lastRx = performance.now();
+    if (m.t === "welcome") {
+      clearTimeout(this.joinT);
+      if (me) { try { game.removePlayer(me); } catch (e) {} }
+      game = new Game({ map: m.map, renderer: R, role: "client" }); game.net = this; game.roundLeft = m.rl;
+      wire(game); fx.clear(); sfx.setAmbient(game.map.id === "ice");
+      for (const pl of m.players) this.addRemote(pl, pl.id === m.you);
+      me = game.byId(m.you);
+      game.on("shot", (e) => { if (e.p !== me || e.w === "rocket") return; this.send({ t: "shot", w: e.w, o: e.origin || me.eye, e: (e.hits || []).map((h) => h.end), h: this.pend.hits, im: this.pend.imp }); this.pend.hits = []; this.pend.imp = []; });
+      for (const n of ["reload", "switch", "empty"]) game.on(n, (p) => { if (p === me) this.send({ t: "snd", n }); });
+      started = true; onlineMsg("");
+      if (this.joinWait) { this.joinWait(); this.joinWait = null; }
+      start();
+      message("Ты в игре у " + ((this.room && this.room.hostName) || "хоста"));
+      return;
+    }
+    if (!game || game.role !== "client") return;
+    if (m.t === "S") { this.applySnap(m); return; }
+    if (m.t === "st") { for (const [id, k, dd, c, rk, rd] of m.l) { const p = game.byId(id); if (p) { p.stats = { kills: k, deaths: dd, coins: c }; p.round = { kills: rk, deaths: rd }; } } return; }
+    if (m.t === "spawned") {
+      Object.assign(me, { pos: [...m.pos], vel: [0, 0, 0], yaw: m.yaw, pitch: 0, dead: false, hp: 100, armor: 0, crouch: false, h: PH, eyeH: PH - 0.12, protect: PROTECT, padFlight: false, onGround: false });
+      me.resetArms(); me.give(m.w, true); me.cur = m.w; me.last = "knife"; me.switchT = 0.3; me.pw = { quad: 0, invis: 0, haste: 0 };
+      game.emit("respawn", me); return;
+    }
+    if (m.t === "pick") {
+      const it = game.items[m.i]; if (!it) return; const d = it.def;
+      if (d.kind === "weapon") me.give(d.w);
+      else if (d.kind === "ammo") me.ammo[d.w].res = Math.min(WEAPONS[d.w].max, me.ammo[d.w].res + d.n);
+      else if (d.kind === "gren") me.gren = Math.min(GREN.max, me.gren + 1);
+      game.emit("pickup", { p: me, it }); return;
+    }
+    if (m.t === "kb") { me.vel = vadd(me.vel, m.v); if (m.v[1] > 0) me.onGround = false; return; }
+    if (m.t === "map") { game.loadMap(m.i); return; }
+    if (m.t === "join") { if (!game.byId(m.pl.id)) { this.addRemote(m.pl, false); feedText(`${m.pl.name} зашёл в игру`); } return; }
+    if (m.t === "leave") { const p = game.byId(m.id); if (p) { game.removePlayer(p); feedText(`${p.name} вышел`); } return; }
+    if (m.t === "ev") {
+      const d = this.revive(m.d);
+      if (m.e === "kill") { if (!d.victim) return; d.victim.dead = true; d.victim.deadT = 0; if (d.victim === me) me.hp = Math.min(me.hp, 0); }
+      if (m.e === "respawn") { if (!d) return; if (d !== me) { d.dead = false; d.deadT = 0; } }
+      if (m.e === "shot" && d.p) { d.p.anim.kick = 1; if (d.w === "knife") d.p.anim.swing = 1; }
+      if (m.e === "dmg" && (!d.victim)) return;
+      if ((m.e === "reload" || m.e === "switch" || m.e === "empty" || m.e === "throw") && !d) return;
+      game.emit(m.e, d);
+    }
+  },
+  addRemote(pl, local) {
+    const p = game.addPlayer({ id: pl.id, name: pl.name, skin: pl.skin, human: pl.human, uid: pl.uid, local });
+    if (pl.bot) p.bot = { diff: pl.bot };
+    p.dead = !!pl.dead && !local; if (local) p.dead = true;
+    return p;
+  },
+  applySnap(s) {
+    game.roundLeft = s.rl;
+    s.it.split("").forEach((b, i) => { if (game.items[i]) game.items[i].t = b === "1" ? 0 : 1; });
+    const old = game.proj; game.proj = s.R.map((q, i) => ({ type: q[0] ? "gren" : "rocket", pos: [q[1], q[2], q[3]], vel: [q[4], q[5], q[6]], t: (old[i] && old[i].t) || 0 }));
+    for (const row of s.P) {
+      const [id, x, y, z, vx, vy, vz, yaw, pitch, fl, wi, hp, ar, pq, pi, ph, pr] = row;
+      const p = game.byId(id); if (!p) continue;
+      p.hp = hp; p.armor = ar; p.pw = { quad: pq, invis: pi, haste: ph }; p.protect = pr;
+      if (p === me) continue;
+      p.dead = !!(fl & 1); p.crouch = !!(fl & 2); p.h = p.crouch ? PHC : PH; p.onGround = !!(fl & 4); p.netScoped = !!(fl & 8);
+      if (WORDER[wi]) p.cur = WORDER[wi];
+      p.netT = { pos: [x, y, z], vel: [vx, vy, vz], yaw, pitch };
+    }
+  },
+  // ═════ общий тик сети ═════
+  update(dt) {
+    if (!this.mode || !game) return;
+    // плавное движение чужих бойцов
+    for (const p of game.players) {
+      if (p === me || !p.netT || (game.role === "host" && !p.remote)) continue;
+      const T = p.netT;
+      if (!p.netInit || vdist(p.pos, T.pos) > 6) { p.pos = [...T.pos]; p.netInit = true; }
+      const k = Math.min(1, dt * 14), was = [...p.pos];
+      p.pos = vlerp(p.pos, vadd(T.pos, vscale(T.vel, 0.03)), k);
+      const vy0 = p.vel[1]; p.vel = [...T.vel];
+      p.yaw += angDiff(p.yaw, T.yaw) * k; p.pitch += (T.pitch - p.pitch) * k;
+      const sp = Math.hypot(p.pos[0] - was[0], p.pos[2] - was[2]);
+      p.anim.phase += sp * 1.6;
+      if (!p.dead) {
+        if (p.onGround && !p.crouch && sp / Math.max(dt, 1e-3) > 4.5) { p.anim.stepAcc = (p.anim.stepAcc || 0) + sp; if (p.anim.stepAcc > 2.3) { p.anim.stepAcc = 0; game.emit("step", p); } }
+        if (T.vel[1] > 4 && vy0 < 1.5) game.emit("jump", p);
+      }
+      if (p.anim.kick > 0) p.anim.kick = Math.max(0, p.anim.kick - dt * 5);
+      if (p.anim.swing > 0) p.anim.swing = Math.max(0, p.anim.swing - dt * 3);
+    }
+    this.acc += dt; this.stAcc += dt;
+    if (this.mode === "host") {
+      const tn = performance.now(); for (const c of [...this.conns.values()]) if (c.p && tn - (c.last || tn) > 7000) this.drop(c);
+      if (this.acc >= 0.05) { this.acc = 0; if (this.conns.size) this.bcast(this.snapshot(), null, true); }
+      if (this.stAcc >= 1) { this.stAcc = 0; if (this.conns.size) this.bcast({ t: "st", l: game.players.map((p) => [p.id, p.stats.kills, p.stats.deaths, p.stats.coins, p.round.kills, p.round.deaths]) }); }
+    } else if (this.mode === "client" && this.lastRx && performance.now() - this.lastRx > 8000) { this.lost(); return; }
+    if (this.mode === "client" && me && (this.pingAcc = (this.pingAcc || 0) + dt) > 1) { this.pingAcc = 0; this.send({ t: "k" }); }
+    if (this.mode === "client" && me && this.acc >= 0.033) {
+      this.acc = 0;
+      if (!me.dead) this.send({ t: "s", p: me.pos.map(r2), v: me.vel.map(r2), y: r2(me.yaw), pi: r2(me.pitch), c: me.crouch ? 1 : 0, g: me.onGround ? 1 : 0, w: me.cur, sc: me.scoped ? 1 : 0 }, true);
+    }
+  },
+  lost() {
+    if (this.mode !== "client" || this.leaving) return;
+    if (this.joinWait) return;
+    onlineMsg("Связь с хостом потеряна. Можно зайти заново.");
+    this.leave(); showMenu(false);
+  },
+  leave(quiet) {
+    this.leaving = true;
+    try { if (this.sigRef && this.sigFn) this.sigRef.off("value", this.sigFn); } catch (e) {}
+    if (this.mode === "host") {
+      clearInterval(this.hbI);
+      for (const c of [...this.conns.values()]) this.drop(c, true);
+      try { FB.db.ref(ROOM).remove(); FB.db.ref(SIG + "/" + FB.user.uid).remove(); } catch (e) {}
+    }
+    if (this.mode === "client" && this.host) { try { this.host.pc.close(); } catch (e) {} try { this.sigRef.remove(); } catch (e) {} }
+    this.mode = null; this.host = null; this.leaving = false;
+    if (!quiet || me) { me = null; started = false; newGame(); }
+  },
+};
+
+// меню онлайна
+function onlineMsg(t) { const e = document.getElementById("onMsg"); if (e) { e.textContent = t; e.hidden = !t; } }
+function onlineUI() {
+  const st = document.getElementById("onSt"); if (!st) return;
+  const b = document.getElementById("mOnline"), lg = document.getElementById("mLogin");
+  lg.textContent = FB.user ? "Выйти из аккаунта" : "Войти через Google";
+  const room = NET.room, live = NET.fresh(room);
+  if (NET.mode) { st.innerHTML = NET.mode === "host" ? "Ты хост. Друзья подключаются к тебе." : "Ты в онлайн-игре."; b.textContent = "Вернуться в бой"; return; }
+  b.textContent = !FB.user ? "🌐 Войти и играть онлайн" : live ? "🌐 Подключиться к игре" : "🌐 Создать онлайн-игру";
+  if (live) { const names = Object.values(room.players || {}); st.innerHTML = `Сейчас играют: <b>${esc(names.join(", ") || room.hostName)}</b>. Хост — ${esc(room.hostName)}.`; }
+  else st.textContent = "Пока никого. Нажми — станешь хостом, остальные подключатся к тебе.";
+  const bal = document.getElementById("onBal"); if (bal) bal.textContent = FB.me ? `Твой баланс: ${Math.round(FB.me.chips || 0).toLocaleString("ru-RU")} 🪙` : "";
+}
+
 </script>
+<!-- LOSHKI-CLOSED-BEGIN -->
+<style>
+#lkClosed{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(ellipse at center,#1b1416 0%,#0a0809 75%);color:#e9e2dc;font-family:Georgia,"Times New Roman",serif;text-align:center;overflow:auto}
+#lkClosed.lkWait{visibility:hidden}
+#lkClosed .lkBox{max-width:560px;width:100%;border:2px solid #5a1d22;border-radius:14px;padding:36px 22px 30px;background:rgba(20,12,14,.85);box-shadow:0 0 60px rgba(150,20,30,.25)}
+#lkClosed svg{width:120px;height:120px;display:block;margin:0 auto 18px}
+#lkClosed h1,#lkClosed p,#lkClosed svg{display:block;float:none;position:static;width:auto;text-align:center;padding:0;border:0;background:none;text-shadow:none}#lkClosed svg{width:120px}#lkClosed h1{margin:0 0 18px;font-size:clamp(26px,7vw,40px);letter-spacing:.12em;text-transform:uppercase;color:#d23a3a;font-weight:700}
+#lkClosed p{margin:0 0 10px;font-size:clamp(16px,4.4vw,20px);line-height:1.5}
+#lkClosed .lkDate{margin-top:18px;font-size:15px;color:#9c8f86;letter-spacing:.04em}
+#lkClosed .lkAdm{margin-top:26px;background:none;border:0;color:#5e544e;font:13px Georgia,serif;cursor:pointer;text-decoration:underline;padding:6px}
+#lkClosed .lkAdm:hover{color:#9c8f86}
+#lkClosed .lkMsg{margin-top:8px;font-size:13px;color:#9c8f86;min-height:1em}
+html.lkLock,html.lkLock body{overflow:hidden!important}
+</style>
+<script>
+(function(){
+  var ADMIN="1royalcats@gmail.com", HINT="lk_admin_hint";
+  var CFG={apiKey:"AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",authDomain:"ruletka-f12df.firebaseapp.com",databaseURL:"https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app",projectId:"ruletka-f12df",storageBucket:"ruletka-f12df.firebasestorage.app",messagingSenderId:"236765999832",appId:"1:236765999832:web:74b9247ef1b4292cb85dad"};
+  var hint=false; try{hint=localStorage.getItem(HINT)==="1";}catch(e){}
+  var el=null, open=false;
+  function lock(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",lock);return;}
+    if(!el){
+      el=document.createElement("div");el.id="lkClosed";
+      el.innerHTML='<div class="lkBox"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#d23a3a" stroke-width="7"/><path d="M38 38 L82 82 M82 38 L38 82" stroke="#d23a3a" stroke-width="10" stroke-linecap="round"/></svg>'+
+        '<h1>Сервис закрыт</h1><p>Проект «Лошки» закрыт.</p><p>Спасибо всем, кто заходил.</p>'+
+        '<div class="lkDate">Дата закрытия: 30 ноября 2026 года</div>'+
+        '<button class="lkAdm" type="button">Вход для администратора</button><div class="lkMsg"></div></div>';
+      el.querySelector(".lkAdm").onclick=login;
+    }
+    if(!el.parentNode)document.body.appendChild(el);
+    document.documentElement.classList.add("lkLock");
+    try{if(document.exitPointerLock)document.exitPointerLock();}catch(e){}
+  }
+  function unlock(){open=true;if(el&&el.parentNode)el.parentNode.removeChild(el);document.documentElement.classList.remove("lkLock");}
+  function msg(t){if(el)el.querySelector(".lkMsg").textContent=t;}
+  function login(){
+    if(!window.firebase||!firebase.apps.length){msg("Подожди секунду и попробуй ещё раз");return;}
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){msg("Вход не удался");});
+  }
+  function onUser(u){
+    var ok=!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===ADMIN);
+    try{ok?localStorage.setItem(HINT,"1"):localStorage.removeItem(HINT);}catch(e){}
+    if(ok){unlock();return;}
+    open=false;lock();if(el)el.classList.remove("lkWait");
+    if(u)msg("Этот аккаунт не администратор");
+  }
+  lock(); if(hint&&el)el.classList.add("lkWait");
+  setTimeout(function(){if(!open&&el)el.classList.remove("lkWait");},4000);
+  function hook(){firebase.auth().onAuthStateChanged(onUser);}
+  function load(src,cb){var s=document.createElement("script");s.src=src;s.onload=cb;s.onerror=function(){if(el)el.classList.remove("lkWait");};document.head.appendChild(s);}
+  var t0=Date.now();
+  (function wait(){
+    if(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth){hook();return;}
+    if(!window.firebase&&Date.now()-t0>300){
+      var v="https://www.gstatic.com/firebasejs/10.12.2/";
+      load(v+"firebase-app-compat.js",function(){load(v+"firebase-auth-compat.js",function(){try{if(!firebase.apps.length)firebase.initializeApp(CFG);}catch(e){}hook();});});
+      return;
+    }
+    if(window.firebase&&firebase.auth&&!firebase.apps.length&&Date.now()-t0>3000){try{firebase.initializeApp(CFG);}catch(e){}}
+    setTimeout(wait,150);
+  })();
+})();
+</script>
+<!-- LOSHKI-CLOSED-END -->
 </body>
 </html>

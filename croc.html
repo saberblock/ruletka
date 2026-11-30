@@ -95,6 +95,15 @@ a.back:hover{color:var(--ink)}
 
 /* Ответ и чат */
 .guess{display:flex;gap:8px}
+.opts16{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.opts16 button{min-height:44px;padding:6px 4px;border-radius:10px;border:1px solid var(--line);background:#0f1714;font-size:14px;font-weight:700;line-height:1.15;hyphens:auto;overflow-wrap:break-word;cursor:pointer;transition:transform .08s,background .15s}
+.opts16 button:hover:not(:disabled){background:#173226;transform:translateY(-1px)}
+.opts16 button:disabled{cursor:default}
+.opts16 button.cut{opacity:.22;text-decoration:line-through}
+.opts16 button.right{background:#1f6b45;border-color:#3fd08a}
+.opts16 button.wrong{background:#6b1f24;border-color:#ff6b6b}
+.optsHint{font-size:13px;color:var(--dim);margin:6px 2px 0}
+.chat .miss{color:#ff8a8a}.chat .miss b{color:#ffb3b3}
 .guess input{flex:1;min-width:0;background:#0c120f;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .chat{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:330px;overflow:auto;font-size:14px}
 .chat li{overflow-wrap:anywhere}
@@ -216,7 +225,7 @@ $("authBtn").onclick = () => {
   });
 };
 function toArr(x) { if (!x) return []; if (Array.isArray(x)) return x.filter((v) => v != null); return Object.keys(x).sort((a, b) => a - b).map((k) => x[k]).filter((v) => v != null); }
-function normRoom(v) { const R = v ? { ...v } : { status: "idle" }; R.players = R.players || {}; R.guessed = R.guessed || {}; R.chat = toArr(R.chat); return R; }
+function normRoom(v) { const R = v ? { ...v } : { status: "idle" }; R.players = R.players || {}; R.guessed = R.guessed || {}; R.missed = R.missed || {}; R.chat = toArr(R.chat); R.opts = toArr(R.opts); R.cut = toArr(R.cut); return R; }
 
 async function api(action, data = {}) {
   if (!S.user) throw new Error("Сначала войди");
@@ -255,7 +264,7 @@ function render() {
   if (!S.user) {
     m.innerHTML = `<div class="gate box"><div class="croc" aria-hidden="true">🐊</div>
       <h2 style="font-family:var(--font-display);margin:0">Рисуй, а друзья угадывают</h2>
-      <p>Один рисует загаданное слово, остальные пишут варианты. Кто угадал первым, получает ${fmt(200)} фишек на баланс покера.</p>
+      <p>Один рисует загаданное слово, остальные выбирают ответ из 16 вариантов. Кто угадал первым, получает ${fmt(200)} фишек на баланс покера.</p>
       <button class="btn go" type="button" id="gateLogin">Войти через Google</button></div>`;
     $("gateLogin").onclick = () => $("authBtn").click();
     return;
@@ -267,19 +276,21 @@ function render() {
       <div class="bar" id="bar"></div>
       <div class="sheet" id="sheet"><canvas id="cv"></canvas><div class="overlay" id="ov"></div></div>
       <div class="tools" id="tools" hidden></div>
-      <form class="guess" id="guessForm" autocomplete="off" hidden>
-        <input type="text" id="guessIn" maxlength="60" placeholder="Что это? Пиши вариант" aria-label="Твой вариант" enterkeyhint="send">
-        <button class="btn go" type="submit" id="guessBtn">Ответить</button>
+      <div id="optsBox" hidden><div class="opts16" id="opts"></div><p class="optsHint" id="optsHint"></p></div>
+      <form class="guess" id="guessForm" autocomplete="off">
+        <input type="text" id="guessIn" maxlength="80" placeholder="Написать в чат" aria-label="Сообщение в чат" enterkeyhint="send">
+        <button class="btn" type="submit" id="guessBtn">Отправить</button>
       </form>
     </section>
     <aside class="side">
       <div class="box"><h2>Игроки</h2><div class="players" id="players"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="sideActs"></div></div>
-      <div class="box chatbox"><h2>Догадки</h2><ul class="chat" id="chat"></ul></div>
+      <div class="box chatbox"><h2>Ответы и чат</h2><ul class="chat" id="chat"></ul></div>
       <div class="box"><h2>Как играть</h2><ol class="rules">
         <li>Художник видит слово и рисует его. Буквы писать нельзя.</li>
-        <li>Остальные пишут варианты. Кто угадал первым: +200 фишек, следующие: +100.</li>
-        <li>Художнику +50 за каждого, кто угадал. На рисунок 80 секунд, на середине откроется одна буква.</li>
+        <li>Остальные выбирают слово из 16 вариантов — одна попытка за раунд.</li>
+        <li>Угадал первым: +200 фишек, следующие: +100. Ошибся: −50.</li>
+        <li>Художнику +50 за каждого, кто угадал. На рисунок 80 секунд, на середине уберут 7 неверных вариантов.</li>
       </ol></div>
     </aside></div>`;
   $("guessForm").onsubmit = onGuess;
@@ -306,8 +317,8 @@ function renderBar() {
     const dn = (r.players[r.drawer] || {}).name || "Художник";
     if (isDrawer()) html = `<div class="grow"><span class="lbl">Ты рисуешь</span><span class="word mine">${esc(myWord() || "…")}</span></div>`;
     else {
-      const letters = (r.mask || "").replace(/[\s-]/g, "").length;
-      html = `<div class="grow"><span class="lbl">Рисует ${esc(dn)}</span><span class="word">${esc((r.mask || "").split("").join(" "))}</span><span class="wcount">${letters} ${plural(letters, "буква", "буквы", "букв")}${(r.mask || "").includes(" ") ? ", несколько слов" : ""}</span></div>`;
+      const me = S.user && S.user.uid, st = r.guessed[me] ? "Угадал! Жди следующий раунд" : r.missed[me] ? "Мимо (−50). Жди следующий раунд" : "Что это? Выбери ниже";
+      html = `<div class="grow"><span class="lbl">Рисует ${esc(dn)}</span><span class="word" style="font-size:20px;letter-spacing:0">${esc(st)}</span><span class="wcount">${r.hint ? "Осталось 9 вариантов" : "16 вариантов, одна попытка"}</span></div>`;
     }
     html += `<div class="timer" id="timer"><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="bg" cx="27" cy="27" r="23"></circle><circle class="fg" id="tfg" cx="27" cy="27" r="23" stroke-dasharray="144.5" stroke-dashoffset="0"></circle></svg><b id="tnum"></b></div>`;
   } else if (r.status === "reveal") {
@@ -338,24 +349,23 @@ function renderPlayers() {
   const r = R(), act = active();
   const list = Object.keys(r.players).map((uid) => ({ uid, ...r.players[uid] })).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.joined || 0) - (b.joined || 0));
   box.innerHTML = list.map((p) => {
-    const drawing = r.status === "drawing" && r.drawer === p.uid, got = r.status === "drawing" && r.guessed[p.uid];
+    const drawing = r.status === "drawing" && r.drawer === p.uid, got = r.status === "drawing" && r.guessed[p.uid], miss = r.status === "drawing" && r.missed[p.uid];
     const away = !act.includes(p.uid);
-    const note = drawing ? "✏️ рисует" : got ? "✓ угадал" : away ? "отошёл" : (S.user && p.uid === S.user.uid ? "это ты" : "");
+    const note = drawing ? "✏️ рисует" : got ? "✓ угадал" : miss ? "✗ ошибся" : away ? "отошёл" : (S.user && p.uid === S.user.uid ? "это ты" : "");
     return `<div class="pl${drawing ? " drawing" : ""}${got ? " got" : ""}${away ? " away" : ""}">${avaHtml(p)}<span class="nm">${esc(p.name)}${note ? `<small>${note}</small>` : ""}</span><span class="sc"><span class="coin"></span> ${fmt(p.score)}</span></div>`;
   }).join("") || `<p class="muted small" style="margin:0">Пока никого</p>`;
 }
 function renderChat() {
   const ul = $("chat"); if (!ul) return;
   const atBottom = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 40;
-  ul.innerHTML = R().chat.map((m) => m.k === "guess" ? `<li class="guess"><b>${esc(m.n)}:</b> ${esc(m.t)}</li>` : `<li class="${m.k === "ok" ? "ok" : "sys"}">${esc(m.t)}</li>`).join("") || `<li class="sys">Тут появятся догадки</li>`;
+  ul.innerHTML = R().chat.map((m) => m.k === "guess" ? `<li class="guess"><b>${esc(m.n)}:</b> ${esc(m.t)}</li>` : m.k === "miss" ? `<li class="miss"><b>${esc(m.n)}:</b> ${esc(m.t)}</li>` : `<li class="${m.k === "ok" ? "ok" : "sys"}">${esc(m.t)}</li>`).join("") || `<li class="sys">Тут появятся ответы и чат</li>`;
   if (atBottom || ul.dataset.init !== "1") { ul.scrollTop = ul.scrollHeight; ul.dataset.init = "1"; }
 }
 function renderControls() {
   const r = R(); if (!$("guessForm")) return;
   const iAmIn = S.user && r.players[S.user.uid];
-  const guessing = r.status === "drawing" && !isDrawer() && iAmIn && !r.guessed[S.user.uid];
-  $("guessForm").hidden = !guessing;
-  $("guessBtn").disabled = S.busy;
+  $("guessForm").hidden = !iAmIn;
+  renderOpts();
   $("tools").hidden = !isDrawer();
   const acts = [];
   if (r.status === "idle") acts.push(`<button class="btn go small" type="button" id="aStart" ${active().length < 2 || S.busy ? "disabled" : ""}>Начать игру</button>`);
@@ -397,16 +407,35 @@ function scheduleTick() {
   tickT = setTimeout(() => { if (tickKey === key) return; tickKey = key; api("crocTick").catch(() => {}); }, Math.min(d, 60000));
 }
 
-/* ───── Ответы ───── */
+/* ───── Ответы: 16 вариантов ───── */
+let myPick = null;
+function renderOpts() {
+  const r = R(), box = $("optsBox"); if (!box) return;
+  const show = r.status === "drawing" && r.opts.length === 16 && S.user && r.players[S.user.uid];
+  box.hidden = !show; if (!show) { myPick = null; return; }
+  const me = S.user.uid, drawer = isDrawer(), word = myWord(), done = r.guessed[me] || r.missed[me];
+  if (myPick && myPick.round !== r.round) myPick = null;
+  $("opts").innerHTML = r.opts.map((w, i) => {
+    const cut = r.cut.includes(i), cls = [cut ? "cut" : "", drawer && w === word ? "right" : "", myPick && myPick.i === i ? (r.guessed[me] ? "right" : "wrong") : ""].join(" ");
+    return `<button type="button" data-i="${i}" class="${cls}" ${drawer || done || cut || S.busy ? "disabled" : ""}>${esc(w)}</button>`;
+  }).join("");
+  $("optsHint").textContent = drawer ? "Это видят угадывающие. Зелёным — твоё слово: рисуй так, чтобы не спутали с похожими." : done ? (r.guessed[me] ? "Угадал! Жди следующий раунд." : "Мимо: −50 фишек. Жди следующий раунд.") : "Одна попытка: угадал +200 (первый) или +100, ошибся −50.";
+  $("opts").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => onPick(+b.dataset.i)));
+}
+async function onPick(i) {
+  const r = R(); if (myPick && myPick.round === r.round) return;
+  myPick = { i, round: r.round }; renderOpts();
+  const j = await run("crocGuess", { pick: i });
+  if (!j) { myPick = null; renderOpts(); return; }
+  if (j.correct) toast(`Угадал! +${fmt(j.prize)} фишек`); else toast(`Мимо! −${fmt(j.loss)} фишек`);
+  renderOpts();
+}
 async function onGuess(e) {
   e.preventDefault();
   const inp = $("guessIn"), text = inp.value.trim();
   if (!text) return;
-  inp.value = ""; inp.focus();
-  const j = await run("crocGuess", { text });
-  if (!j) return;
-  if (j.correct) toast(`Угадал! +${fmt(j.prize)} фишек`);
-  else if (j.close) toast("Почти! Ты очень близко");
+  inp.value = "";
+  await run("crocChat", { text });
 }
 
 /* ───── Холст ───── */
@@ -518,5 +547,70 @@ init();
 render();
 })();
 </script>
+<!-- LOSHKI-CLOSED-BEGIN -->
+<style>
+#lkClosed{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(ellipse at center,#1b1416 0%,#0a0809 75%);color:#e9e2dc;font-family:Georgia,"Times New Roman",serif;text-align:center;overflow:auto}
+#lkClosed.lkWait{visibility:hidden}
+#lkClosed .lkBox{max-width:560px;width:100%;border:2px solid #5a1d22;border-radius:14px;padding:36px 22px 30px;background:rgba(20,12,14,.85);box-shadow:0 0 60px rgba(150,20,30,.25)}
+#lkClosed svg{width:120px;height:120px;display:block;margin:0 auto 18px}
+#lkClosed h1,#lkClosed p,#lkClosed svg{display:block;float:none;position:static;width:auto;text-align:center;padding:0;border:0;background:none;text-shadow:none}#lkClosed svg{width:120px}#lkClosed h1{margin:0 0 18px;font-size:clamp(26px,7vw,40px);letter-spacing:.12em;text-transform:uppercase;color:#d23a3a;font-weight:700}
+#lkClosed p{margin:0 0 10px;font-size:clamp(16px,4.4vw,20px);line-height:1.5}
+#lkClosed .lkDate{margin-top:18px;font-size:15px;color:#9c8f86;letter-spacing:.04em}
+#lkClosed .lkAdm{margin-top:26px;background:none;border:0;color:#5e544e;font:13px Georgia,serif;cursor:pointer;text-decoration:underline;padding:6px}
+#lkClosed .lkAdm:hover{color:#9c8f86}
+#lkClosed .lkMsg{margin-top:8px;font-size:13px;color:#9c8f86;min-height:1em}
+html.lkLock,html.lkLock body{overflow:hidden!important}
+</style>
+<script>
+(function(){
+  var ADMIN="1royalcats@gmail.com", HINT="lk_admin_hint";
+  var CFG={apiKey:"AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",authDomain:"ruletka-f12df.firebaseapp.com",databaseURL:"https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app",projectId:"ruletka-f12df",storageBucket:"ruletka-f12df.firebasestorage.app",messagingSenderId:"236765999832",appId:"1:236765999832:web:74b9247ef1b4292cb85dad"};
+  var hint=false; try{hint=localStorage.getItem(HINT)==="1";}catch(e){}
+  var el=null, open=false;
+  function lock(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",lock);return;}
+    if(!el){
+      el=document.createElement("div");el.id="lkClosed";
+      el.innerHTML='<div class="lkBox"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#d23a3a" stroke-width="7"/><path d="M38 38 L82 82 M82 38 L38 82" stroke="#d23a3a" stroke-width="10" stroke-linecap="round"/></svg>'+
+        '<h1>Сервис закрыт</h1><p>Проект «Лошки» закрыт.</p><p>Спасибо всем, кто заходил.</p>'+
+        '<div class="lkDate">Дата закрытия: 30 ноября 2026 года</div>'+
+        '<button class="lkAdm" type="button">Вход для администратора</button><div class="lkMsg"></div></div>';
+      el.querySelector(".lkAdm").onclick=login;
+    }
+    if(!el.parentNode)document.body.appendChild(el);
+    document.documentElement.classList.add("lkLock");
+    try{if(document.exitPointerLock)document.exitPointerLock();}catch(e){}
+  }
+  function unlock(){open=true;if(el&&el.parentNode)el.parentNode.removeChild(el);document.documentElement.classList.remove("lkLock");}
+  function msg(t){if(el)el.querySelector(".lkMsg").textContent=t;}
+  function login(){
+    if(!window.firebase||!firebase.apps.length){msg("Подожди секунду и попробуй ещё раз");return;}
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){msg("Вход не удался");});
+  }
+  function onUser(u){
+    var ok=!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===ADMIN);
+    try{ok?localStorage.setItem(HINT,"1"):localStorage.removeItem(HINT);}catch(e){}
+    if(ok){unlock();return;}
+    open=false;lock();if(el)el.classList.remove("lkWait");
+    if(u)msg("Этот аккаунт не администратор");
+  }
+  lock(); if(hint&&el)el.classList.add("lkWait");
+  setTimeout(function(){if(!open&&el)el.classList.remove("lkWait");},4000);
+  function hook(){firebase.auth().onAuthStateChanged(onUser);}
+  function load(src,cb){var s=document.createElement("script");s.src=src;s.onload=cb;s.onerror=function(){if(el)el.classList.remove("lkWait");};document.head.appendChild(s);}
+  var t0=Date.now();
+  (function wait(){
+    if(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth){hook();return;}
+    if(!window.firebase&&Date.now()-t0>300){
+      var v="https://www.gstatic.com/firebasejs/10.12.2/";
+      load(v+"firebase-app-compat.js",function(){load(v+"firebase-auth-compat.js",function(){try{if(!firebase.apps.length)firebase.initializeApp(CFG);}catch(e){}hook();});});
+      return;
+    }
+    if(window.firebase&&firebase.auth&&!firebase.apps.length&&Date.now()-t0>3000){try{firebase.initializeApp(CFG);}catch(e){}}
+    setTimeout(wait,150);
+  })();
+})();
+</script>
+<!-- LOSHKI-CLOSED-END -->
 </body>
 </html>

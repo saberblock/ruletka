@@ -121,6 +121,15 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-w
 .srow .nm small{display:block;color:var(--warn);font-size:12px}
 .srow b{font-family:var(--font-display);font-size:18px;font-variant-numeric:tabular-nums}
 
+.trumpb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px 10px;border-radius:14px;background:rgba(0,0,0,.35);border:2px solid var(--accent);min-width:92px}
+.trumpb .lab{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:800}
+.trumpb .sym{font-size:54px;line-height:1;color:#f3efe6;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.trumpb .sym.red{color:#ff5b5b}
+.trumpb .nm{font-size:14px;font-weight:800}
+.trumpb .upmini{--cw:30px;margin-top:4px;display:flex;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
+.bella{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;pointer-events:none;background:linear-gradient(180deg,#f1c40f,#c58b00);color:#2a1a00;font-weight:900;font-size:20px;padding:8px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.45);animation:bellaA 4.5s forwards;white-space:nowrap}
+@keyframes bellaA{0%{opacity:0;transform:translateX(-50%) scale(.6)}8%{opacity:1;transform:translateX(-50%) scale(1.08)}14%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+
 </style>
 </head>
 <body>
@@ -300,7 +309,7 @@ const G = {
     $("main").innerHTML = `<div class="game">
       <section class="col">
         <div class="bar" id="bar"></div>
-        <div class="felt" id="kl"><div class="opps" id="opps"></div><div class="mid"><div class="upbox" id="up"></div><div class="trick" id="trick"></div><div class="last" id="last"></div></div><div class="ov" id="ov"></div></div>
+        <div class="felt" id="kl"><div id="bellaBox"></div><div class="opps" id="opps"></div><div class="mid"><div class="upbox" id="up"></div><div class="trick" id="trick"></div><div class="last" id="last"></div></div><div class="ov" id="ov"></div></div>
         <div class="me box"><div class="acts" id="acts"></div><div class="hand" id="hand"></div><p class="small muted" id="hint" style="margin:4px 0 0"></p></div>
       </section>
       <aside class="col side">
@@ -309,9 +318,9 @@ const G = {
         <div class="box"><h2>Журнал</h2><ul class="log" id="log"></ul></div>
         <div class="box"><h2>Правила</h2><ol class="rules">
           <li>32 карты. Козырь: валет 20, девятка 14, туз 11, десятка 10, король 4, дама 3. Не козырь: туз 11, десятка 10, король 4, дама 3, валет 2.</li>
-          <li>Торговля: «играю» на открытую масть или пас; во втором круге можно назвать другую масть.</li>
+          <li>Торговля: в первом круге «играю» на открытую масть или пас; во втором можно назвать другую масть. Если все спасовали — сдающий обязан назвать козырь сам.</li>
           <li>Ходить в масть; нет масти — бить козырем; на козырь — перебивать. Последняя взятка +10.</li>
-          <li>Терц 20, полтинник 50, сотня 100 — только у старшей комбинации. Бела (король и дама козыря) 20.</li>
+          <li>Терц 20, полтинник 50, сотня 100 — только у старшей комбинации. Бела (король и дама козыря у одного игрока) +20: объявляется сама, когда ходишь первой из этих карт.</li>
           <li>Взявший козырь должен набрать больше соперника, иначе байт: его очки уходят сопернику. Три байта — минус 100.</li>
         </ol></div>
       </aside></div>`;
@@ -326,7 +335,7 @@ const G = {
     const myTurn = playing && p.turn === me;
     let bar = "";
     if (playing) {
-      const ph = p.phase === "bid1" ? "Торговля, первый круг" : p.phase === "bid2" ? "Торговля, второй круг" : p.phase === "result" ? "Подсчёт раздачи" : `Козырь ${SUIT_RU[p.trump]} ${SUIT[p.trump]}, играет ${esc(p.seats[p.maker] ? p.seats[p.maker].name : "")}`;
+      const ph = p.phase === "bid1" ? "Торговля, первый круг" : p.phase === "bid2" ? "Торговля, второй круг · сдающий обязан взять" : p.phase === "result" ? "Подсчёт раздачи" : `Козырь ${SUIT_RU[p.trump]} ${SUIT[p.trump]}, играет ${esc(p.seats[p.maker] ? p.seats[p.maker].name : "")}`;
       const who = p.phase === "result" ? "Следующая раздача через пару секунд" : myTurn ? (p.phase === "play" ? "Твой ход" : "Твоё слово") : `Ходит ${esc(p.seats[p.turn] ? p.seats[p.turn].name : "")}`;
       bar = `<div class="grow"><span class="lbl">Раздача ${p.dealNo || 1} · ${ph}</span><span class="big">${who}</span></div><span class="clock" id="clock"></span>`;
     } else if (p.status === "over") bar = `<div class="grow"><span class="lbl">Партия окончена</span><span class="big">🏆 ${esc(sideName(p, p.winner) || "")}</span></div>`;
@@ -341,7 +350,12 @@ const G = {
     }).join("") : "";
     // открытая карта
     const showUp = playing && p.up && (p.phase === "bid1" || p.phase === "bid2" || (p.mode !== "teams" && p.phase === "play"));
-    $("up").innerHTML = showUp ? `<span class="small muted">${p.phase === "play" ? "под колодой" : "открыта"}</span>${cardHtml(p.up)}` : p.phase === "play" ? `<span class="small muted">козырь</span><span class="bigsuit ${p.trump === "h" || p.trump === "d" ? "red" : ""}">${SUIT[p.trump]}</span>` : "";
+    const red = (x) => (x === "h" || x === "d" ? "red" : "");
+    if (playing && p.phase === "play" && p.trump) $("up").innerHTML = `<div class="trumpb"><span class="lab">Козырь</span><span class="sym ${red(p.trump)}">${SUIT[p.trump]}</span><span class="nm">${SUIT_RU[p.trump]}</span>${showUp ? `<span class="upmini">под колодой ${cardHtml(p.up)}</span>` : ""}</div>`;
+    else $("up").innerHTML = showUp ? `<div class="trumpb"><span class="lab">${p.phase === "bid2" ? "Была открыта" : "Открыта"}</span>${cardHtml(p.up)}<span class="nm">${p.phase === "bid2" ? "назови другую масть" : "козырь будет " + SUIT_RU[p.up[1]]}</span></div>` : "";
+    // бела — крупное объявление на столе
+    const bAt = p.bellaAt, bNow = bAt && Date.now() - bAt.t < 4500;
+    if (bNow && $("bellaBox").dataset.t !== String(bAt.t)) { $("bellaBox").dataset.t = String(bAt.t); $("bellaBox").innerHTML = `<div class="bella">🔔 ${esc(p.seats[bAt.seat] ? p.seats[bAt.seat].name : "")}: «Бела!» +20</div>`; setTimeout(() => { if ($("bellaBox") && $("bellaBox").dataset.t === String(bAt.t)) $("bellaBox").innerHTML = ""; }, 4600); }
     // взятка
     $("trick").innerHTML = p.trick.map((x) => `<div class="tc">${cardHtml(x.c)}<span class="small">${esc(p.seats[x.s] ? p.seats[x.s].name : "")}</span></div>`).join("") || (playing && p.phase === "play" ? `<span class="muted small">${myTurn ? "Твой ход" : "Ждём хода"}</span>` : "");
     $("last").innerHTML = p.lastTrick.length && p.phase === "play" ? `<span class="small muted">прошлая взятка</span><div class="lt">${p.lastTrick.map((x) => cardHtml(x.c)).join("")}</div>` : "";
@@ -360,12 +374,13 @@ const G = {
     // кнопки
     const a = [];
     if (myTurn && p.phase === "bid1") a.push(`<button class="btn go" type="button" data-bid="play">Играю ${SUIT[p.up[1]]}</button>`, `<button class="btn" type="button" data-bid="pass">Пас</button>`);
-    if (myTurn && p.phase === "bid2") { for (const s of "shdc") if (s !== p.up[1]) a.push(`<button class="btn go" type="button" data-bid="${s}">Играю ${SUIT[s]} ${SUIT_RU[s]}</button>`); a.push(`<button class="btn" type="button" data-bid="pass">Пас</button>`); }
+    const forced = myTurn && p.phase === "bid2" && p.bidCount === p.order.length - 1;
+    if (myTurn && p.phase === "bid2") { for (const s of "shdc") if (s !== p.up[1]) a.push(`<button class="btn go" type="button" data-bid="${s}">Играю ${SUIT[s]} ${SUIT_RU[s]}</button>`); if (!forced) a.push(`<button class="btn" type="button" data-bid="pass">Пас</button>`); }
     if (playing && p.phase === "play" && p.mode !== "teams" && !p.swapped && !p.trick.length && !Object.keys(p.tricks).length && p.up && p.up[1] === p.trump && hand.includes("7" + p.trump)) a.push(`<button class="btn" type="button" id="bSwap">Поменять семёрку на ${cardHtml(p.up).replace(/<[^>]+>/g, "")}</button>`);
     $("acts").innerHTML = a.join("");
     $("acts").querySelectorAll("[data-bid]").forEach((b) => (b.onclick = () => { const v = b.dataset.bid; run("klaborBid", v === "play" ? { play: true } : v === "pass" ? {} : { suit: v }); }));
     if ($("bSwap")) $("bSwap").onclick = () => run("klaborSwap");
-    $("hint").textContent = myTurn && p.phase === "play" ? "Яркие карты можно ходить, тусклые — нет." : myTurn && p.phase === "bid1" ? "Возьмёшь открытую масть козырем? Тогда нужно набрать больше соперника." : "";
+    $("hint").textContent = myTurn && p.phase === "play" ? "Яркие карты можно ходить, тусклые — нет." : forced ? "Все спасовали — ты сдаёшь и обязан назвать козырь." : myTurn && p.phase === "bid1" ? "Возьмёшь открытую масть козырем? Тогда нужно набрать больше соперника." : myTurn && p.phase === "bid2" ? "Можно назвать другую масть или спасовать. Если спасуют все — сдающий обязан взять." : "";
     // счёт
     if (p.order.length) {
       const sides = [...new Set(p.order.map((s) => side(p, s)))];
@@ -404,5 +419,70 @@ G.render();
 
 })();
 </script>
+<!-- LOSHKI-CLOSED-BEGIN -->
+<style>
+#lkClosed{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(ellipse at center,#1b1416 0%,#0a0809 75%);color:#e9e2dc;font-family:Georgia,"Times New Roman",serif;text-align:center;overflow:auto}
+#lkClosed.lkWait{visibility:hidden}
+#lkClosed .lkBox{max-width:560px;width:100%;border:2px solid #5a1d22;border-radius:14px;padding:36px 22px 30px;background:rgba(20,12,14,.85);box-shadow:0 0 60px rgba(150,20,30,.25)}
+#lkClosed svg{width:120px;height:120px;display:block;margin:0 auto 18px}
+#lkClosed h1,#lkClosed p,#lkClosed svg{display:block;float:none;position:static;width:auto;text-align:center;padding:0;border:0;background:none;text-shadow:none}#lkClosed svg{width:120px}#lkClosed h1{margin:0 0 18px;font-size:clamp(26px,7vw,40px);letter-spacing:.12em;text-transform:uppercase;color:#d23a3a;font-weight:700}
+#lkClosed p{margin:0 0 10px;font-size:clamp(16px,4.4vw,20px);line-height:1.5}
+#lkClosed .lkDate{margin-top:18px;font-size:15px;color:#9c8f86;letter-spacing:.04em}
+#lkClosed .lkAdm{margin-top:26px;background:none;border:0;color:#5e544e;font:13px Georgia,serif;cursor:pointer;text-decoration:underline;padding:6px}
+#lkClosed .lkAdm:hover{color:#9c8f86}
+#lkClosed .lkMsg{margin-top:8px;font-size:13px;color:#9c8f86;min-height:1em}
+html.lkLock,html.lkLock body{overflow:hidden!important}
+</style>
+<script>
+(function(){
+  var ADMIN="1royalcats@gmail.com", HINT="lk_admin_hint";
+  var CFG={apiKey:"AIzaSyC8xrTy5cSxYJQ7cb-0RzOZh3x4pRiiAzI",authDomain:"ruletka-f12df.firebaseapp.com",databaseURL:"https://ruletka-f12df-default-rtdb.europe-west1.firebasedatabase.app",projectId:"ruletka-f12df",storageBucket:"ruletka-f12df.firebasestorage.app",messagingSenderId:"236765999832",appId:"1:236765999832:web:74b9247ef1b4292cb85dad"};
+  var hint=false; try{hint=localStorage.getItem(HINT)==="1";}catch(e){}
+  var el=null, open=false;
+  function lock(){
+    if(!document.body){document.addEventListener("DOMContentLoaded",lock);return;}
+    if(!el){
+      el=document.createElement("div");el.id="lkClosed";
+      el.innerHTML='<div class="lkBox"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#d23a3a" stroke-width="7"/><path d="M38 38 L82 82 M82 38 L38 82" stroke="#d23a3a" stroke-width="10" stroke-linecap="round"/></svg>'+
+        '<h1>Сервис закрыт</h1><p>Проект «Лошки» закрыт.</p><p>Спасибо всем, кто заходил.</p>'+
+        '<div class="lkDate">Дата закрытия: 30 ноября 2026 года</div>'+
+        '<button class="lkAdm" type="button">Вход для администратора</button><div class="lkMsg"></div></div>';
+      el.querySelector(".lkAdm").onclick=login;
+    }
+    if(!el.parentNode)document.body.appendChild(el);
+    document.documentElement.classList.add("lkLock");
+    try{if(document.exitPointerLock)document.exitPointerLock();}catch(e){}
+  }
+  function unlock(){open=true;if(el&&el.parentNode)el.parentNode.removeChild(el);document.documentElement.classList.remove("lkLock");}
+  function msg(t){if(el)el.querySelector(".lkMsg").textContent=t;}
+  function login(){
+    if(!window.firebase||!firebase.apps.length){msg("Подожди секунду и попробуй ещё раз");return;}
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){msg("Вход не удался");});
+  }
+  function onUser(u){
+    var ok=!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===ADMIN);
+    try{ok?localStorage.setItem(HINT,"1"):localStorage.removeItem(HINT);}catch(e){}
+    if(ok){unlock();return;}
+    open=false;lock();if(el)el.classList.remove("lkWait");
+    if(u)msg("Этот аккаунт не администратор");
+  }
+  lock(); if(hint&&el)el.classList.add("lkWait");
+  setTimeout(function(){if(!open&&el)el.classList.remove("lkWait");},4000);
+  function hook(){firebase.auth().onAuthStateChanged(onUser);}
+  function load(src,cb){var s=document.createElement("script");s.src=src;s.onload=cb;s.onerror=function(){if(el)el.classList.remove("lkWait");};document.head.appendChild(s);}
+  var t0=Date.now();
+  (function wait(){
+    if(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth){hook();return;}
+    if(!window.firebase&&Date.now()-t0>300){
+      var v="https://www.gstatic.com/firebasejs/10.12.2/";
+      load(v+"firebase-app-compat.js",function(){load(v+"firebase-auth-compat.js",function(){try{if(!firebase.apps.length)firebase.initializeApp(CFG);}catch(e){}hook();});});
+      return;
+    }
+    if(window.firebase&&firebase.auth&&!firebase.apps.length&&Date.now()-t0>3000){try{firebase.initializeApp(CFG);}catch(e){}}
+    setTimeout(wait,150);
+  })();
+})();
+</script>
+<!-- LOSHKI-CLOSED-END -->
 </body>
 </html>
