@@ -158,7 +158,7 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
 <div id="tab" class="ov" hidden><div class="ovin" id="tabIn"></div></div>
 <div id="dead" class="ov" hidden><div class="ovin">
   <div id="deadWho"></div>
-  <div class="ws"><button data-w="rifle">2 · Автомат</button><button data-w="shotgun">3 · Дробовик</button><button data-w="rocket">4 · Ракетница</button><button data-w="sniper">5 · Снайперка</button></div>
+  <div class="ws"><button data-w="rifle">2 · Автомат</button><button data-w="shotgun">3 · Дробовик</button><button data-w="rocket">4 · Ракетница</button><button data-w="sniper">5 · Снайперка</button><button data-w="wand">6 · Палочка</button></div>
   <div id="deadHint"></div>
 </div></div>
 <div id="inter" class="ov" hidden><div class="ovin" id="interIn"></div></div>
@@ -188,7 +188,7 @@ a.back{color:#a3957c;text-decoration:none;font-size:16px}a.back:hover{color:var(
           <span><kbd>Shift</kbd></span><span>тихий шаг</span>
           <span><kbd>C</kbd> / <kbd>Ctrl</kbd></span><span>присед</span>
           <span><kbd>ЛКМ</kbd> / <kbd>ПКМ</kbd></span><span>огонь / оптика снайперки</span>
-          <span><kbd>1–5</kbd> <kbd>колесо</kbd></span><span>нож, автомат, дробовик, ракетница, снайперка</span>
+          <span><kbd>1–6</kbd> <kbd>колесо</kbd></span><span>нож, автомат, дробовик, ракетница, снайперка, волшебная палочка</span>
           <span><kbd>Q</kbd></span><span>прошлое оружие</span>
           <span><kbd>R</kbd> / <kbd>G</kbd></span><span>перезарядка / граната</span>
           <span><kbd>Tab</kbd></span><span>счёт</span>
@@ -575,7 +575,7 @@ function shapeGeos() {
     }
     return { pos: g.pos, n: g.n, uv: g.uv, idx: g.idx };
   };
-  out.c = cyl(8, 1, 1); out.t = cyl(8, 1, 0.72); out.z = cyl(8, 1, 1, true); out.k = cyl(8, 0.55, 1);
+  out.c = cyl(8, 1, 1); out.t = cyl(8, 1, 0.72); out.z = cyl(8, 1, 1, true); out.k = cyl(8, 0.55, 1); out.n = cyl(10, 0.02, 1);
   // сфера 8×6 с плоскими гранями
   { const g = new Geo(), la = 6, lo = 8, P = (i, j) => { const th = (i / la) * PI, ph = (j / lo) * TAU; return [Math.sin(th) * Math.cos(ph) * 0.5, Math.cos(th) * 0.5, Math.sin(th) * Math.sin(ph) * 0.5]; };
     for (let i = 0; i < la; i++) for (let j = 0; j < lo; j++) {
@@ -1172,12 +1172,12 @@ MAPS.push({
       [-12, 0, -26, PI], [12, 0, -26, PI], [-8, -3, 22.5, 0], [8, -3, 22.5, 0], [0, 6, 22.3, 0], [-3, 1.2, -28.5, PI]]) W.spawn([x, y, z], yaw);
     // предметы
     const I = (t, x, y, z) => W.item(t, [x, y, z]);
-    I("w_rifle", -12, 0, 0); I("w_shotgun", 12, 0, -2); I("w_rocket", -5.5, 1.2, -27); I("w_sniper", 10, 6, 21.4); I("w_rifle", 0, -3, 19.5); I("w_shotgun", -12.5, 4.5, 10);
+    I("w_rifle", -12, 0, 0); I("w_shotgun", 12, 0, -2); I("w_rocket", -5.5, 1.2, -27); I("w_sniper", 10, 6, 21.4); I("w_wand", 0, -3, 19.5); I("w_shotgun", -12.5, 4.5, 10);
     I("a_rifle", -12.5, 4.5, -14); I("a_rifle", 8.5, 0, 14); I("a_shotgun", 12.5, 4.5, -14); I("a_shotgun", -8.5, 0, 14);
     I("a_rocket", -12, 0, -28.5); I("a_rocket", 5.5, 1.2, -27); I("a_sniper", 12.5, 4.5, 14); I("a_sniper", -12.5, 4.5, 14);
     I("h25", -3, 0, -9); I("h25", 3, 0, -9); I("h25", -12, 0, 12); I("h25", 12, 0, 12); I("h25", -9, -3, 25); I("h25", 9, -3, 25);
     I("h50", -12.5, 4.5, -3); I("h50", 12.5, 4.5, 3); I("mega", 0, 2.2, -26.4);
-    I("ar50", 12, 0, -28.5); I("ar100", -6, -3, 24.6); I("shard", -3, 0, 1); I("shard", 3, 0, 1); I("shard", 0, 0, -3); I("shard", 0, 0, 7);
+    I("ar50", 12, 0, -28.5); I("ar100", -6, -3, 24.6); I("shard", -3, 0, 1); I("shard", 3, 0, 1); I("a_wand", 0, 0, -3); I("a_wand", 0, 0, 7);
     I("gren", -12, 0, -14.5); I("gren", 12, 0, -14.5); I("gren", 0, -3, 25.2); I("gren", -5, 6, 21.5);
     I("p_quad", 0, 4.5, 0); I("p_invis", 0, -3, 22.3); I("p_haste", -10, 6, 21.4);
   },
@@ -1253,11 +1253,11 @@ MAPS.push({
     // появление
     for (const [x, y, z] of [[-15, 0, 8], [15, 0, -8], [-8, 0, -15], [8, 0, 15], [-22, 4, -6], [22, 4, 6], [-6, 4, -22], [6, 4, 22], [-18, 0, 18], [18, 0, -18]]) W.spawn([x, y, z], yawPitchOf([-x, 0, -z])[0]);
     const I = (t, x, y, z) => W.item(t, [x, y, z]);
-    I("w_rifle", -15, 0, 0); I("w_rifle", 15, 0, 0); I("w_shotgun", 5, -0.4, -5); I("w_rocket", -5, -0.4, 5); I("w_sniper", 0, 4, -22);
+    I("w_rifle", -15, 0, 0); I("w_wand", 15, 0, 0); I("w_shotgun", 5, -0.4, -5); I("w_rocket", -5, -0.4, 5); I("w_sniper", 0, 4, -22);
     I("a_rifle", -15, 0, 10); I("a_rifle", 15, 0, -10); I("a_shotgun", 10, 0, 15); I("a_shotgun", -10, 0, -15); I("a_rocket", -22, 4, 3); I("a_rocket", 22, 4, -3); I("a_sniper", -22, 4, -10); I("a_sniper", 22, 4, 10);
     I("h25", -11, 0, -9); I("h25", 11, 0, 9); I("h25", -9, 0, 11); I("h25", 9, 0, -11); I("h25", -22, 4, 12); I("h25", 22, 4, -12);
     I("h50", -4, -0.4, -4); I("h50", 4, -0.4, 4); I("mega", 0, 4, 22);
-    I("ar100", 21.5, 6.5, -21.5); I("ar50", -21.5, 6.5, 21.5); I("shard", -9, 0, -3); I("shard", 9, 0, 3); I("shard", 3, 0, -9); I("shard", -3, 0, 9);
+    I("ar100", 21.5, 6.5, -21.5); I("ar50", -21.5, 6.5, 21.5); I("shard", -9, 0, -3); I("shard", 9, 0, 3); I("a_wand", 3, 0, -9); I("a_wand", -3, 0, 9);
     I("gren", -18, 0, -6); I("gren", 18, 0, 6); I("gren", -6, 0, 18); I("gren", 6, 0, -18);
     I("p_quad", 0, 4, 0); I("p_invis", -21.5, 6.5, -21.5); I("p_haste", 21.5, 6.5, 21.5);
   },
@@ -1274,18 +1274,21 @@ const WEAPONS = {
   shotgun: { slot: 3, name: "Дробовик", icon: "💥", rate: 0.95, dmg: 9, pellets: 10, head: 1.8, limb: 0.7, mag: 8, start: 24, max: 48, reload: 2.6, sp0: 4.2, kick: 2.4 },
   rocket: { slot: 4, name: "Ракетница", icon: "🚀", rate: 0.85, dmg: 100, splash: 90, radius: 3.6, speed: 24, mag: 5, start: 10, max: 25, reload: 2.6, kick: 1.3 },
   sniper: { slot: 5, name: "Снайперка", icon: "🎯", rate: 1.35, dmg: 90, head: 99, limb: 0.67, mag: 5, start: 15, max: 30, reload: 2.8, sp0: 3.5, kick: 3.2 },
+  wand: { slot: 6, name: "Волшебная палочка", icon: "🪄", rate: 0.45, dmg: 42, splash: 28, radius: 2.0, speed: 28, home: 5, mag: 12, start: 24, max: 48, reload: 1.8, kick: 0.5 },
 };
-const WORDER = ["knife", "rifle", "shotgun", "rocket", "sniper"];
+const WORDER = ["knife", "rifle", "shotgun", "rocket", "sniper", "wand"];
 const GREN = { dmg: 110, radius: 4.2, fuse: 2.4, max: 3 };
 const ITEMS = {
   w_rifle: { kind: "weapon", w: "rifle", resp: 15, name: "Автомат" },
   w_shotgun: { kind: "weapon", w: "shotgun", resp: 15, name: "Дробовик" },
   w_rocket: { kind: "weapon", w: "rocket", resp: 20, name: "Ракетница" },
   w_sniper: { kind: "weapon", w: "sniper", resp: 20, name: "Снайперка" },
+  w_wand: { kind: "weapon", w: "wand", resp: 20, name: "Волшебная палочка" },
   a_rifle: { kind: "ammo", w: "rifle", n: 60, resp: 20, name: "Патроны к автомату" },
   a_shotgun: { kind: "ammo", w: "shotgun", n: 16, resp: 20, name: "Патроны к дробовику" },
   a_rocket: { kind: "ammo", w: "rocket", n: 5, resp: 25, name: "Ракеты" },
   a_sniper: { kind: "ammo", w: "sniper", n: 10, resp: 25, name: "Патроны к снайперке" },
+  a_wand: { kind: "ammo", w: "wand", n: 12, resp: 25, name: "Заряды для палочки" },
   h25: { kind: "health", n: 25, max: 100, resp: 25, name: "Аптечка +25" },
   h50: { kind: "health", n: 50, max: 100, resp: 30, name: "Аптечка +50" },
   mega: { kind: "health", n: 100, max: 200, resp: 60, name: "Мега-здоровье +100" },
@@ -1304,8 +1307,9 @@ const SKINS = [
   { id: "exec", name: "Палач", desc: "Чёрный колпак и фартук" },
   { id: "vamp", name: "Вампир", desc: "Бледный граф в плаще" },
   { id: "plague", name: "Чумной доктор", desc: "Маска-клюв и шляпа" },
+  { id: "wizard", name: "Волшебник Дадыч", desc: "Звёздная мантия, колпак и борода" },
 ];
-const BOT_NAMES = ["Граф Привозный", "Монах Пётр", "Палач Сёма", "Вампир Додик", "Рыцарь Жора", "Сестра Роза", "Барон Молдаванский", "Доктор Фима", "Брат Изя", "Мадам Циля"];
+const BOT_NAMES = ["Волшебник Дадыч", "Граф Привозный", "Монах Пётр", "Палач Сёма", "Вампир Додик", "Рыцарь Жора", "Сестра Роза", "Барон Молдаванский", "Доктор Фима", "Брат Изя", "Мадам Циля"];
 
 class Player {
   constructor(game, o) {
@@ -1392,7 +1396,7 @@ class Game {
     if (this.roundLeft <= 0) { this.endRound(); return; }
     for (const p of this.players) {
       if (p.bot && p.alive) p.bot.think(dt);
-      if (p.dead) { p.deadT += dt; if (p.bot && p.deadT > 2.2) { p.spawnW = pick(["rifle", "rifle", "shotgun", "rocket", "rocket", "sniper"]); this.spawn(p); } continue; }
+      if (p.dead) { p.deadT += dt; if (p.bot && p.deadT > 2.2) { p.spawnW = pick(p.skin === "wizard" ? ["wand", "wand", "rifle"] : ["rifle", "rifle", "shotgun", "rocket", "rocket", "sniper", "wand"]); this.spawn(p); } continue; }
       if (!p.remote) { this.move(p, dt); if (p.dead) continue; this.weaponTick(p, dt); }
       this.pickupTick(p);
       for (const k in p.pw) if (p.pw[k] > 0) { p.pw[k] -= dt; if (p.pw[k] <= 0) { p.pw[k] = 0; this.emit("powerEnd", { p, type: k }); } }
@@ -1571,6 +1575,13 @@ class Game {
       this.emit("shot", { p, w: "knife", hit });
       return;
     }
+    if (p.cur === "wand") {
+      const d = dirFrom(p.yaw, p.pitch);
+      const o = vadd(eye, vadd(vscale(d, 0.3), [0, -0.1, 0]));
+      if (this.role === "client") { if (this.net) this.net.send({ t: "spell", o, d }); }
+      else this.proj.push({ type: "spell", pos: o, vel: vscale(d, W.speed), owner: p, t: 0, quad });
+      this.recoil(p, W.kick); this.emit("shot", { p, w: "wand" }); return;
+    }
     if (p.cur === "rocket") {
       const d = dirFrom(p.yaw, p.pitch);
       const o = vadd(eye, vadd(vscale(d, 0.3), [0, -0.12, 0]));
@@ -1629,17 +1640,29 @@ class Game {
     const W = this.world;
     for (const pr of this.proj) {
       pr.t += dt;
-      if (pr.type === "rocket") {
+      if (pr.type === "rocket" || pr.type === "spell") {
+        const wn = pr.type === "rocket" ? "rocket" : "wand", WW = WEAPONS[wn];
+        // заклинание слегка доворачивает к ближайшему врагу впереди
+        if (pr.type === "spell" && pr.t > 0.08) {
+          const s0 = vlen(pr.vel), dn = vscale(pr.vel, 1 / s0); let tgt = null, bd = 1e9;
+          for (const q of this.players) {
+            if (q.dead || q === pr.owner || q.pw.invis > 0) continue;
+            const to = vsub(q.center, pr.pos), dl = vlen(to); if (dl > 35 || dl < 0.01) continue;
+            if (vdot(to, dn) / dl < 0.82 || dl >= bd) continue;
+            if (W.los(pr.pos, q.center)) { bd = dl; tgt = q; }
+          }
+          if (tgt) { const k = Math.min(1, WW.home * dt), want = vnorm(vsub(tgt.center, pr.pos)); pr.vel = vscale(vnorm(vadd(vscale(dn, 1 - k), vscale(want, k))), s0); }
+        }
         const sp = vlen(pr.vel), d = vscale(pr.vel, 1 / sp), step = sp * dt;
         const wh = W.ray(pr.pos, d, step + 0.1); let best = wh ? wh.t : 1e9, hitP = null;
         for (const q of this.players) { if (q.dead || (q === pr.owner && pr.t < 0.25)) continue; const h = hitPlayer(q, pr.pos, d, Math.min(best, step + 0.1), 0.15); if (h && h.t < best) { best = h.t; hitP = q; } }
         if (best <= step + 0.1) {
           const at = vadd(pr.pos, vscale(d, Math.max(0, best - 0.08)));
-          if (hitP) this.damage(hitP, pr.owner, WEAPONS.rocket.dmg * pr.quad, { w: "rocket", zone: "body", pos: at, dir: d, direct: true });
-          this.explode(at, pr.owner, WEAPONS.rocket.splash * pr.quad, WEAPONS.rocket.radius, "rocket", hitP, wh && !hitP ? wh.n : null);
+          if (hitP) this.damage(hitP, pr.owner, WW.dmg * pr.quad, { w: wn, zone: "body", pos: at, dir: d, direct: true });
+          this.explode(at, pr.owner, WW.splash * pr.quad, WW.radius, wn, hitP, wh && !hitP ? wh.n : null);
           pr.dead = true;
         } else pr.pos = vadd(pr.pos, vscale(d, step));
-        if (pr.t > 8) pr.dead = true;
+        if (pr.t > (pr.type === "spell" ? 4 : 8)) pr.dead = true;
       } else {
         pr.vel[1] -= G_ACC * dt;
         const r = 0.1;
@@ -1882,7 +1905,8 @@ class Bot {
   }
   pickWeapon(dist) {
     const p = this.p, has = (w) => p.has[w] && (!WEAPONS[w].mag || p.ammo[w].mag + p.ammo[w].res > 0);
-    const pref = dist < 4 ? ["shotgun", "rifle", "rocket", "sniper"] : dist < 10 ? ["shotgun", "rocket", "rifle", "sniper"] : dist < 26 ? ["rocket", "rifle", "sniper", "shotgun"] : ["sniper", "rifle", "rocket", "shotgun"];
+    const pref = dist < 4 ? ["shotgun", "rifle", "wand", "rocket", "sniper"] : dist < 10 ? ["shotgun", "wand", "rocket", "rifle", "sniper"] : dist < 26 ? ["rocket", "wand", "rifle", "sniper", "shotgun"] : ["sniper", "rifle", "wand", "rocket", "shotgun"];
+    if (p.skin === "wizard" && dist > 2.5) pref.unshift("wand");
     if (dist < 2.5 && this.diff === "hard" && p.hp > 50) pref.unshift("knife");
     const w = pref.find(has) || "knife";
     if (w !== p.cur && p.switchT <= 0 && p.reloadT <= 0) p.input.slot = WEAPONS[w].slot;
@@ -1893,8 +1917,8 @@ class Bot {
     this.pickWeapon(dist);
     // точка прицеливания
     let aim;
-    if (p.cur === "rocket") {
-      const tt = dist / WEAPONS.rocket.speed; aim = vadd(q.pos, vscale(q.vel, tt * 0.8)); aim[1] += q.onGround ? 0.25 : 0.9;
+    if (p.cur === "rocket" || p.cur === "wand") {
+      const tt = dist / WEAPONS[p.cur].speed; aim = vadd(q.pos, vscale(q.vel, tt * 0.8)); aim[1] += q.onGround ? 0.25 : 0.9;
     } else if (p.cur === "knife") aim = q.center;
     else { aim = Math.random() < d.head * 0.03 || this.headAim ? [q.pos[0], q.pos[1] + q.h - 0.15, q.pos[2]] : q.center; }
     if (Math.random() < 0.01) this.headAim = Math.random() < d.head;
@@ -1912,12 +1936,13 @@ class Bot {
       if (p.cur === "sniper") { inp.alt = dist > 10; if (p.scoped || dist <= 10) inp.fire = Math.random() < 0.5; }
       else if (p.cur === "knife") inp.fire = dist < 2.1;
       else if (p.cur === "rocket") inp.fire = dist > 2.8 || p.hp < 30;
+      else if (p.cur === "wand") inp.fire = dist > 1.8 || p.hp < 30;
       else inp.fire = true;
     }
     // граната
     if (p.gren > 0 && dist > 6 && dist < 18 && Math.random() < d.gren * dt) { const sp = p.pitch; p.pitch += 0.18 + dist * 0.012; inp.gren = true; this.pitchBack = sp; }
     // движение: дистанция + стрейф
-    const pref = p.cur === "knife" || p.cur === "shotgun" ? 2 : p.cur === "rocket" ? 9 : p.cur === "sniper" ? 22 : 11;
+    const pref = p.cur === "knife" || p.cur === "shotgun" ? 2 : p.cur === "rocket" ? 9 : p.cur === "wand" ? 8 : p.cur === "sniper" ? 22 : 11;
     const to = vsub(q.pos, p.pos), tl = Math.hypot(to[0], to[2]) || 1, fwd = [to[0] / tl, 0, to[2] / tl], side = [-fwd[2], 0, fwd[0]];
     this.strafeT -= dt; if (this.strafeT <= 0) { this.strafeT = rand(0.35, 1.2); this.strafeDir = Math.random() < 0.5 ? -1 : 1; }
     let mv = vscale(side, this.strafeDir * d.strafe);
@@ -1947,7 +1972,7 @@ function attachBots(game) {
   game.on("dmg", (e) => { if (e.victim.bot) e.victim.bot.hurt(e.attacker); });
 }
 function makeBot(game, name, skin, diff) {
-  const w = pick(["rifle", "rifle", "shotgun", "rocket", "sniper"]);
+  const w = skin === "wizard" ? "wand" : pick(["rifle", "rifle", "shotgun", "rocket", "sniper", "wand"]);
   const p = game.addPlayer({ name, skin, spawnW: w });
   p.bot = new Bot(game, p, diff);
   return p;
@@ -1979,6 +2004,11 @@ class FX {
   sparks(pos, n, col = [1, 0.8, 0.4]) {
     for (let i = 0; i < 6; i++) this.p({ pos: [...pos], v: vadd(vscale(n, rand(1, 4)), [rand(-2.5, 2.5), rand(-1, 3), rand(-2.5, 2.5)]), life: rand(0.15, 0.4), size: 0.04, size1: 0.01, col: [...col, 1], layer: T.SOFT, g: 9, add: true, stretch: 0.06 });
     this.p({ pos: vadd(pos, vscale(n, 0.05)), v: vscale(n, 0.4), life: 0.6, size: 0.08, size1: 0.35, col: [0.6, 0.58, 0.55, 0.5], col1: [0.5, 0.5, 0.5, 0], layer: T.SMOKE });
+  }
+  magic(pos, r) {
+    for (let i = 0; i < 30; i++) { const d = vnorm([rand(-1, 1), rand(-1, 1), rand(-1, 1)]); this.p({ pos: [...pos], v: vscale(d, rand(2, 7)), life: rand(0.3, 0.7), size: rand(0.15, 0.35), size1: 0.02, col: [0.85, 0.55, 1, 1], col1: [0.3, 0.6, 1, 0], layer: T.SPARK, add: true, drag: 2.5 }); }
+    for (let i = 0; i < 10; i++) this.p({ pos: [...pos], v: [rand(-1, 1), rand(0.5, 2), rand(-1, 1)], life: rand(0.6, 1.1), size: rand(0.4, 0.7), size1: 1.4, col: [0.6, 0.35, 1, 0.6], col1: [0.2, 0.3, 1, 0], layer: T.SOFT, add: true, drag: 1.5 });
+    this.light(pos, [0.7, 0.4, 1], r * 3.5, 0.35, 3.5);
   }
   explosion(pos, r) {
     for (let i = 0; i < 26; i++) { const d = vnorm([rand(-1, 1), rand(-0.3, 1), rand(-1, 1)]); this.p({ pos: [...pos], v: vscale(d, rand(2, 9) * r / 3.6), life: rand(0.25, 0.6), size: rand(0.4, 0.9), size1: rand(1, 1.8), col: [1, 0.75, 0.35, 1], col1: [0.8, 0.2, 0.05, 0], layer: T.SOFT, add: true, drag: 3 }); }
@@ -2123,10 +2153,28 @@ const SK = {};
     ["head", -0.07, 0.2, -0.145, 0.07, 0.07, 0.01, T.GLASS, [1, 0.6, 0.3], 1.2], ["head", 0.07, 0.2, -0.145, 0.07, 0.07, 0.01, T.GLASS, [1, 0.6, 0.3], 1.2],
     ["head", 0, 0.33, 0, 0.5, 0.03, 0.5, T.LEATHER, [0.06, 0.06, 0.06]], ["head", 0, 0.43, 0, 0.3, 0.2, 0.3, T.LEATHER, [0.06, 0.06, 0.06]],
   ];
+  // Волшебник Дадыч: звёздная мантия, борода, колпак (формы заданы вручную)
+  const wb = [0.13, 0.16, 0.45], wb2 = [0.1, 0.12, 0.36], beard = [0.93, 0.93, 0.96], wsk = [0.86, 0.68, 0.56], star = [1, 0.78, 0.2];
+  SK.wizard = [
+    ["legL", 0, -0.42, 0, 0.17, 0.85, 0.2, T.CLOTH, wb2, 0, 0, "t"], ["legR", 0, -0.42, 0, 0.17, 0.85, 0.2, T.CLOTH, wb2, 0, 0, "t"],
+    ["legL", 0, -0.82, -0.04, 0.18, 0.08, 0.26, T.LEATHER, [0.35, 0.2, 0.1], 0, 0, "b"], ["legR", 0, -0.82, -0.04, 0.18, 0.08, 0.26, T.LEATHER, [0.35, 0.2, 0.1], 0, 0, "b"],
+    ["root", 0, 0.45, 0, 0.52, 0.85, 0.36, T.CLOTH, wb, 0, 0, "F"],
+    ["torso", 0, 0.3, 0, 0.48, 0.62, 0.3, T.CLOTH, wb, 0, 0, "f"], ["torso", 0, 0.02, 0, 0.5, 0.07, 0.32, T.GOLD, [1, 0.85, 0.4], 0, 0.6, "c"],
+    ["torso", -0.12, 0.42, -0.16, 0.065, 0.065, 0.03, T.WHITE, star, 0.9, 0, "s"], ["torso", 0.14, 0.18, -0.16, 0.055, 0.055, 0.03, T.WHITE, star, 0.9, 0, "s"],
+    ["root", -0.15, 0.25, -0.17, 0.065, 0.065, 0.03, T.WHITE, star, 0.9, 0, "s"], ["root", 0.12, 0.5, -0.17, 0.055, 0.055, 0.03, T.WHITE, star, 0.9, 0, "s"],
+    ["armL", 0, -0.24, 0, 0.15, 0.5, 0.16, T.CLOTH, wb, 0, 0, "t"], ["armR", 0, -0.24, 0, 0.15, 0.5, 0.16, T.CLOTH, wb, 0, 0, "t"],
+    ["armL", 0, -0.53, 0, 0.11, 0.1, 0.12, T.SKIN, wsk, 0, 0, "s"], ["armR", 0, -0.53, 0, 0.11, 0.1, 0.12, T.SKIN, wsk, 0, 0, "s"],
+    ["head", 0, 0.16, 0, 0.27, 0.3, 0.27, T.SKIN, wsk, 0, 0, "s"],
+    ["head", 0, -0.11, -0.15, 0.24, 0.4, 0.11, T.HAIR, beard, 0, 0, "t"], ["head", 0, 0.085, -0.14, 0.17, 0.035, 0.035, T.HAIR, beard, 0, 0, "b"],
+    ["head", -0.06, 0.2, -0.13, 0.05, 0.03, 0.01, T.WHITE, [0.4, 0.85, 1], 2.5, 0, "b"], ["head", 0.06, 0.2, -0.13, 0.05, 0.03, 0.01, T.WHITE, [0.4, 0.85, 1], 2.5, 0, "b"],
+    ["head", 0, 0.3, 0, 0.5, 0.04, 0.5, T.CLOTH, wb2, 0, 0, "c"], ["head", 0, 0.58, 0.03, 0.34, 0.56, 0.34, T.CLOTH, wb2, 0, 0, "n"],
+    ["head", 0, 0.44, -0.135, 0.07, 0.07, 0.03, T.WHITE, star, 1.1, 0, "s"],
+  ];
   // формы деталей: округлые бойцы вместо кубиков
   for (const [id, parts] of Object.entries(SK)) {
     let headDone = false;
     for (const q of parts) {
+      if (q[11]) continue;
       const [bone, , , , sx, sy] = q; let sh = "b";
       if ((bone === "legL" || bone === "legR") && sy >= 0.5) sh = "t";
       else if ((bone === "armL" || bone === "armR") && sy >= 0.3) sh = "t";
@@ -2151,10 +2199,12 @@ const GUNS = {
   rifle: { parts: [[0, 0.05, -0.15, 0.07, 0.12, 0.5, T.METAL, [0.38, 0.38, 0.42], 0, 0.5], [0, 0.08, -0.56, 0.035, 0.035, 0.36, T.METAL, [0.25, 0.25, 0.28], 0, 0.6], [0, 0.03, 0.24, 0.06, 0.12, 0.3, T.WOOD, [0.9, 0.75, 0.6]], [0, -0.09, -0.22, 0.05, 0.2, 0.08, T.METAL, [0.3, 0.3, 0.32]], [0, -0.07, 0.02, 0.05, 0.14, 0.06, T.WOOD, [0.7, 0.55, 0.45]], [0, 0.14, -0.08, 0.02, 0.04, 0.07, T.METAL, [0.2, 0.2, 0.2]], [0, 0.113, -0.15, 0.074, 0.01, 0.44, T.GOLD, [1, 1, 1], 0, 0.7], [0, 0.06, -0.33, 0.09, 0.08, 0.12, T.WOOD, [0.8, 0.62, 0.5]]], muzzle: [0, 0.08, -0.76] },
   shotgun: { parts: [[-0.024, 0.07, -0.42, 0.045, 0.045, 0.62, T.METAL, [0.35, 0.35, 0.38], 0, 0.6], [0.024, 0.07, -0.42, 0.045, 0.045, 0.62, T.METAL, [0.35, 0.35, 0.38], 0, 0.6], [0, 0.03, -0.3, 0.1, 0.06, 0.26, T.WOOD, [0.85, 0.65, 0.5]], [0, 0.04, -0.04, 0.09, 0.11, 0.2, T.METAL, [0.5, 0.45, 0.4], 0, 0.5], [0, 0.005, 0.22, 0.075, 0.13, 0.32, T.WOOD, [0.75, 0.55, 0.42]], [0, 0.07, -0.73, 0.1, 0.06, 0.02, T.GOLD, [1, 1, 1], 0, 0.6]], muzzle: [0, 0.07, -0.76] },
   rocket: { parts: [[0, 0.07, -0.2, 0.17, 0.17, 0.9, T.METAL, [0.35, 0.42, 0.33], 0, 0.4], [0, 0.07, -0.67, 0.22, 0.22, 0.08, T.GOLD, [1, 1, 1], 0, 0.6], [0, 0.07, -0.72, 0.13, 0.13, 0.02, T.WHITE, [0.3, 1, 0.5], 2.2], [0, 0.07, 0.27, 0.2, 0.2, 0.06, T.GOLD, [0.8, 0.8, 0.8], 0, 0.5], [0, -0.08, -0.02, 0.05, 0.15, 0.06, T.WOOD, [0.6, 0.45, 0.35]], [0.1, 0.12, -0.25, 0.04, 0.06, 0.12, T.METAL, [0.2, 0.2, 0.2]], [0, 0.07, -0.42, 0.18, 0.06, 0.04, T.WHITE, [0.3, 1, 0.5], 1.2]], muzzle: [0, 0.07, -0.75] },
+  wand: { parts: [[0, 0.02, -0.2, 0.026, 0.026, 0.42, T.WOOD, [0.5, 0.32, 0.18]], [0, 0.02, 0.03, 0.036, 0.036, 0.14, T.LEATHER, [0.22, 0.13, 0.08]], [0, 0.02, -0.05, 0.042, 0.042, 0.02, T.GOLD, [1, 1, 1], 0, 0.7], [0, 0.02, -0.43, 0.055, 0.055, 0.055, T.WHITE, [0.7, 0.35, 1], 1.4]], muzzle: [0, 0.02, -0.46] },
   sniper: { parts: [[0, 0.06, -0.62, 0.03, 0.03, 0.72, T.METAL, [0.25, 0.25, 0.28], 0, 0.6], [0, 0.04, -0.12, 0.07, 0.1, 0.46, T.METAL, [0.3, 0.3, 0.33], 0, 0.5], [0, 0.14, -0.12, 0.06, 0.06, 0.34, T.METAL, [0.15, 0.15, 0.17], 0, 0.7], [0, 0.14, -0.295, 0.048, 0.048, 0.01, T.WHITE, [0.4, 0.7, 1], 1.5], [0, 0.0, 0.26, 0.06, 0.15, 0.34, T.WOOD, [0.6, 0.42, 0.3]], [0.05, 0.07, 0.03, 0.05, 0.02, 0.02, T.METAL, [0.6, 0.6, 0.6]], [0, -0.07, 0.04, 0.05, 0.13, 0.06, T.WOOD, [0.55, 0.4, 0.3]], [0, 0.06, -0.99, 0.045, 0.045, 0.06, T.GOLD, [1, 1, 1], 0, 0.6]], muzzle: [0, 0.06, -1.02] },
 };
 for (const g of Object.values(GUNS)) for (const q of g.parts) { const [, , , sx, sy, sz] = q; q[10] = Math.abs(sx - sy) < 0.021 && (sz >= 2.5 * sx || sz < sx) ? "z" : "b"; }
-const AMMO_COL = { rifle: [1, 0.85, 0.5], shotgun: [1, 0.5, 0.4], rocket: [0.55, 1, 0.55], sniper: [0.55, 0.75, 1] };
+GUNS.wand.parts[3][10] = "s";
+const AMMO_COL = { rifle: [1, 0.85, 0.5], shotgun: [1, 0.5, 0.4], rocket: [0.55, 1, 0.55], sniper: [0.55, 0.75, 1], wand: [0.75, 0.45, 1] };
 
 function partM(base, c, s, rot) { return rot ? chain(base, M4.trans(c[0], c[1], c[2]), rot, M4.scale(s[0], s[1], s[2])) : chain(base, M4.trans(c[0], c[1], c[2]), M4.scale(s[0], s[1], s[2])); }
 function drawGun(R, w, base, opt) {
@@ -2250,9 +2300,12 @@ function drawViewModel(R, p, cam, vmState, t) {
   const handC = (SK[p.skin] || SK.knight).find((q) => q[0] === "armR" && q[7] === T.SKIN) || [0, 0, 0, 0, 0, 0, 0, 0, [0.8, 0.6, 0.5]];
   R.drawBox(partM(base, [0, -0.07, 0.04], [0.07, 0.09, 0.11]), T.SKIN, handC[8], 0, 0, opt, "s");
   R.drawBox(partM(base, [0.02, -0.13, 0.2], [0.095, 0.095, 0.32]), glove[7], glove[8], 0, 0, opt, "z");
-  if (w !== "knife") { R.drawBox(partM(base, [0, 0.0, w === "rocket" ? -0.35 : -0.3], [0.085, 0.075, 0.1]), T.SKIN, handC[8], 0, 0, opt, "s"); R.drawBox(partM(base, [-0.12, -0.08, -0.12], [0.085, 0.085, 0.38], M4.rotY(-0.6)), glove[7], glove[8], 0, 0, opt, "z"); }
+  if (w !== "knife" && w !== "wand") { R.drawBox(partM(base, [0, 0.0, w === "rocket" ? -0.35 : -0.3], [0.085, 0.075, 0.1]), T.SKIN, handC[8], 0, 0, opt, "s"); R.drawBox(partM(base, [-0.12, -0.08, -0.12], [0.085, 0.085, 0.38], M4.rotY(-0.6)), glove[7], glove[8], 0, 0, opt, "z"); }
   // вспышка выстрела
-  if (s.flash > 0 && w !== "knife") {
+  if (s.flash > 0 && w === "wand") {
+    const m = GUNS.wand.muzzle, sz = 0.12 * (0.8 + Math.random() * 0.5);
+    R.drawBox(chain(base, M4.trans(m[0], m[1], m[2]), M4.scale(sz, sz, sz)), T.WHITE, [0.8, 0.5, 1], 2.2, 0, null, "s");
+  } else if (s.flash > 0 && w !== "knife") {
     const m = GUNS[w].muzzle, sz = (w === "shotgun" || w === "rocket" ? 0.22 : 0.15) * (0.7 + Math.random() * 0.6), rr = Math.random() * PI;
     for (const a of [0, PI / 2]) R.drawBox(chain(base, M4.trans(m[0], m[1], m[2] - 0.04), M4.rotZ(rr + a), M4.scale(sz, sz, 0.001)), T.SPARK, [1, 0.8, 0.45], 4);
     R.drawBox(chain(base, M4.trans(m[0], m[1], m[2] - 0.08), M4.rotX(PI / 2), M4.rotZ(rr), M4.scale(sz * 0.8, sz * 1.4, 0.001)), T.SPARK, [1, 0.7, 0.35], 4);
@@ -2331,6 +2384,20 @@ const SND = {
     D.mix(x, D.env(D.svf(D.noise(n), "hp", 1500), 0.0003, 0.006), 0.6);
     return D.fade(D.norm(D.drive(x, 1.8)));
   },
+  wand() {
+    const D = DSP, x = D.buf(0.55), n = x.length, sr = D.sr; let ph = 0, ph2 = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr, f = 600 + 2400 * (1 - Math.exp(-t / 0.06)), e = t < 0.004 ? t / 0.004 : Math.exp(-(t - 0.004) / 0.12); ph += TAU * f / sr; ph2 += TAU * f * 1.5 / sr; x[i] = (Math.sin(ph) * 0.6 + Math.sin(ph2) * 0.3 + Math.sin(ph * 3.01) * 0.15) * e; }
+    D.mix(x, D.env(D.svf(D.noise(n), "bp", (t) => 3000 + 5000 * t, 6), 0.002, 0.15), 0.35);
+    for (let k = 0; k < 10; k++) { const f = 2000 + Math.random() * 3000; D.mix(x, D.thump(Math.floor(0.08 * sr), f, f, 0.03, 0.001), 0.08, 0.03 + Math.random() * 0.3); }
+    return D.fade(D.norm(x, 0.8));
+  },
+  spellhit() {
+    const D = DSP, x = D.buf(1.0), n = x.length;
+    D.mix(x, D.thump(n, 220, 70, 0.12), 0.9);
+    D.mix(x, D.env(D.svf(D.noise(n), "bp", (t) => 2500 * Math.exp(-t / 0.2) + 400, 3), 0.002, 0.2), 0.6);
+    [523, 659, 784, 1047].forEach((f, i) => D.mix(x, D.thump(n, f, f, 0.25, 0.003), 0.18, 0.02 + i * 0.035));
+    return D.fade(D.norm(x, 0.85), 0.15);
+  },
   explode() {
     const D = DSP, x = D.buf(2.2), n = x.length;
     D.mix(x, D.env(D.svf(D.noise(n), "hp", 700), 0.0003, 0.012), 1.0);
@@ -2403,7 +2470,7 @@ const SND = {
 function DSPfade(x, p) { return DSP.fade(DSP.norm(x, p)); }
 // громкость и слышимость (м) для каждого звука
 const SND_CFG = {
-  rifle: [0.75, 70], shotgun: [0.95, 70], sniper: [1, 110], rocket: [0.7, 50], explode: [1.1, 90], knife: [0.45, 12], stab: [0.7, 15], whiz: [0.5, 10],
+  rifle: [0.75, 70], shotgun: [0.95, 70], wand: [0.7, 50], spellhit: [0.9, 60], sniper: [1, 110], rocket: [0.7, 50], explode: [1.1, 90], knife: [0.45, 12], stab: [0.7, 15], whiz: [0.5, 10],
   impact: [0.3, 25], pain: [0.55, 30], death: [0.7, 35], gib: [0.8, 35], step: [0.32, 22], snowstep: [0.3, 22], jump: [0.25, 15], land: [0.45, 20], pad: [0.55, 30],
   reload: [0.4, 18], reloaded: [0.4, 18], empty: [0.35, 10], switch: [0.3, 10], throw: [0.35, 15], bounce: [0.45, 25],
   hit: [0.35, 0], head: [0.5, 0], kill: [0.45, 0], pickup: [0.4, 0], health: [0.4, 0], armor: [0.45, 0], weapon: [0.45, 0], power: [0.6, 0], respawn: [0.4, 25], streak: [0.6, 0], bell: [0.6, 0],
@@ -2552,7 +2619,7 @@ function syncBots() {
   const used = new Set(bots.map((b) => b.name));
   while (bots.length < SET.bots) {
     const name = BOT_NAMES.find((n) => !used.has(n)) || "Бот " + (bots.length + 1); used.add(name);
-    bots.push(makeBot(game, name, pick(SKINS).id, SET.diff));
+    bots.push(makeBot(game, name, name === "Волшебник Дадыч" ? "wizard" : pick(SKINS.filter((s) => s.id !== "wizard")).id, SET.diff));
   }
 }
 function start() {
@@ -2583,8 +2650,9 @@ function wire(g) {
     if (e.w === "knife") return;
     if (local) { vm.flash = 0.05; shakeV = Math.max(shakeV, e.w === "shotgun" || e.w === "rocket" ? 0.25 : e.w === "sniper" ? 0.35 : 0.06); }
     const mz = local ? vadd(p.eye, vadd(vscale(dirFrom(p.yaw, p.pitch), 0.6), vadd(vscale([Math.cos(p.yaw), 0, -Math.sin(p.yaw)], 0.18), [0, -0.16, 0]))) : muzzleWorld(p);
-    fx.light(mz, [1, 0.7, 0.35], 7, 0.06, 2.5);
-    if (!local) for (let i = 0; i < 2; i++) fx.p({ pos: [...mz], v: [0, 0, 0], life: 0.05, size: 0.25, size1: 0.1, col: [1, 0.75, 0.4, 1], layer: T.SPARK, add: true });
+    const mc = e.w === "wand" ? [0.75, 0.45, 1] : [1, 0.7, 0.35];
+    fx.light(mz, mc, 7, e.w === "wand" ? 0.12 : 0.06, 2.5);
+    if (!local) for (let i = 0; i < 2; i++) fx.p({ pos: [...mz], v: [0, 0, 0], life: 0.05, size: 0.25, size1: 0.1, col: [...mc, 1], layer: T.SPARK, add: true });
     // пуля прошла рядом — свист с той стороны
     if (!local && e.hits && me && me.alive) {
       const eye = me.eye;
@@ -2624,6 +2692,11 @@ function wire(g) {
     if (isMe(v)) showDeath(e);
   });
   g.on("explode", (e) => {
+    if (e.w === "wand") {
+      fx.magic(e.pos, e.radius); sfx.play("spellhit", e.pos, 1, "магия");
+      if (me && me.alive) { const d = vdist(e.pos, me.center); if (d < 6) shakeV = Math.max(shakeV, (1 - d / 6) * 0.3); }
+      return;
+    }
     fx.explosion(e.pos, e.radius); sfx.play("explode", e.pos, 1, e.w === "gren" ? "граната" : "ракета");
     const n = e.n || (() => { const h = game.world.ray(e.pos, [0, -1, 0], 2); return h ? h.n : null; })();
     if (n) { const h = game.world.ray(vadd(e.pos, vscale(n, 0.2)), vscale(n, -1), 1); if (h) fx.decal(vadd(vadd(e.pos, vscale(n, 0.2)), vscale(n, -h.t)), n, e.radius * 0.45, T.SCORCH, [1, 1, 1], 60); }
@@ -2678,8 +2751,8 @@ function bindInput() {
     if (!me) return;
     if (c === "Escape") { pause(); return; }
     if (c === "Tab") $("#tab").hidden = false;
-    if (me.dead) { const w = { Digit2: "rifle", Digit3: "shotgun", Digit4: "rocket", Digit5: "sniper" }[c]; if (w) chooseSpawnW(w); if (c === "Space" || c === "Enter") tryRespawn(); return; }
-    if (/^Digit[1-5]$/.test(c)) me.input.slot = +c.slice(5);
+    if (me.dead) { const w = { Digit2: "rifle", Digit3: "shotgun", Digit4: "rocket", Digit5: "sniper", Digit6: "wand" }[c]; if (w) chooseSpawnW(w); if (c === "Space" || c === "Enter") tryRespawn(); return; }
+    if (/^Digit[1-6]$/.test(c)) me.input.slot = +c.slice(5);
     if (c === "KeyQ") me.input.prev = true;
     if (c === "KeyR") me.input.reload = true;
     if (c === "KeyG") me.input.gren = true;
@@ -2760,7 +2833,7 @@ function render(dt) {
   for (const it of game.items) if (it.t <= 0 && it.def.kind === "power") L.push({ p: vadd(it.p, [0, 1, 0]), c: POWER_COL[it.def.p], r: 7, i: 1.6 });
   for (const it of game.items) if (it.t <= 0 && it.type === "mega") L.push({ p: vadd(it.p, [0, 0.9, 0]), c: [0.3, 0.6, 1], r: 5, i: 1.2 });
   for (const p of game.players) if (p.alive && p.pw.quad > 0) L.push({ p: p.center, c: [1, 0.15, 0.1], r: 5, i: 1.6 });
-  for (const pr of game.proj) if (pr.type === "rocket") L.push({ p: pr.pos, c: [1, 0.6, 0.3], r: 6, i: 1.8 });
+  for (const pr of game.proj) if (pr.type === "rocket") L.push({ p: pr.pos, c: [1, 0.6, 0.3], r: 6, i: 1.8 }); else if (pr.type === "spell") L.push({ p: pr.pos, c: [0.7, 0.4, 1], r: 5, i: 1.7 });
   R.lights = L; R.cam = cam;
   R.beginFrame(cam, env, timeS);
   R.drawMesh(W.mesh);
@@ -2781,6 +2854,9 @@ function render(dt) {
       const [y, pt] = yawPitchOf(pr.vel); R.drawBox(chain(M4.trans(...pr.pos), M4.rotY(y), M4.rotX(pt), M4.scale(0.12, 0.12, 0.45)), T.METAL, [0.5, 0.55, 0.45], 0, 0.5);
       if (Math.random() < 0.9) fx.p({ pos: [...pr.pos], v: [rand(-0.3, 0.3), rand(0, 0.5), rand(-0.3, 0.3)], life: rand(0.6, 1.1), size: 0.15, size1: 0.55, col: [0.75, 0.72, 0.7, 0.55], col1: [0.4, 0.4, 0.4, 0], layer: T.SMOKE });
       fx.p({ pos: [...pr.pos], v: [0, 0, 0], life: 0.06, size: 0.3, size1: 0.1, col: [1, 0.7, 0.3, 1], layer: T.SOFT, add: true });
+    } else if (pr.type === "spell") {
+      R.drawBox(chain(M4.trans(...pr.pos), M4.rotY(timeS * 8), M4.scale(0.17, 0.17, 0.17)), T.WHITE, [0.75, 0.45, 1], 1.8, 0, null, "s");
+      fx.p({ pos: [...pr.pos], v: [rand(-0.4, 0.4), rand(-0.4, 0.4), rand(-0.4, 0.4)], life: rand(0.25, 0.5), size: rand(0.12, 0.22), size1: 0.01, col: [0.8, 0.5, 1, 1], col1: [0.3, 0.6, 1, 0], layer: T.SPARK, add: true });
     } else R.drawBox(chain(M4.trans(...pr.pos), M4.rotX(pr.t * 9), M4.scale(0.16, 0.2, 0.16)), T.METAL, [0.3, 0.35, 0.3], Math.sin(pr.t * 20) > 0.6 ? 0.8 : 0, 0.5);
   }
   R.gl.uniform1f(R.u.m.uBump, 0.7);
@@ -2869,7 +2945,7 @@ function message(t, cls) { const e = document.createElement("div"); e.textConten
 function bigText(t, c) { const e = el("big"); e.textContent = t; e.style.color = `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
 function feedText(t) { const e = document.createElement("div"); e.className = "ft"; e.textContent = t; el("feed").appendChild(e); setTimeout(() => e.remove(), 5000); trimFeed(); }
 function trimFeed() { while (el("feed").children.length > 6) el("feed").firstChild.remove(); }
-const WICON = { knife: "🗡", rifle: "🔫", shotgun: "💥", rocket: "🚀", sniper: "🎯", gren: "💣", fall: "🕳" };
+const WICON = { knife: "🗡", rifle: "🔫", shotgun: "💥", rocket: "🚀", sniper: "🎯", wand: "🪄", gren: "💣", fall: "🕳" };
 function addFeed(e) {
   const d = document.createElement("div"); const a = e.attacker && e.attacker !== e.victim ? e.attacker : null;
   const nm = (p) => `<b class="${p === me ? "me" : ""}">${esc(p.name)}</b>`;
@@ -2936,14 +3012,14 @@ window.addEventListener("load", boot);
 
 // ═══ Режим разработчика (F2) ═══
 const SND_LABEL = {
-  rifle: "Автомат — выстрел", shotgun: "Дробовик — выстрел", sniper: "Снайперка — выстрел", rocket: "Ракетница — пуск", explode: "Взрыв",
+  rifle: "Автомат — выстрел", shotgun: "Дробовик — выстрел", sniper: "Снайперка — выстрел", rocket: "Ракетница — пуск", explode: "Взрыв", wand: "Палочка — заклинание", spellhit: "Заклинание — попадание",
   knife: "Нож — взмах", stab: "Нож — удар", whiz: "Свист пули рядом", impact: "Пуля в стену", hit: "Попадание (маркер)", head: "Попадание в голову",
   kill: "Убийство (подтверждение)", pain: "Крик от боли", death: "Смерть", gib: "Разорвало", step: "Шаг", snowstep: "Шаг по снегу", jump: "Прыжок",
   land: "Приземление", pad: "Джамп-пад", pickup: "Подбор предмета", health: "Аптечка", armor: "Броня", weapon: "Оружие / патроны", power: "Буст",
   reload: "Перезарядка — начало", reloaded: "Перезарядка — конец", empty: "Пустой магазин", switch: "Смена оружия", throw: "Бросок гранаты",
   bounce: "Отскок гранаты", respawn: "Возрождение", streak: "Серия убийств", bell: "Колокол (5 подряд)",
 };
-const SND_GROUPS = [["Оружие", ["rifle", "shotgun", "sniper", "rocket", "explode", "knife", "stab", "throw", "bounce", "whiz", "impact"]],
+const SND_GROUPS = [["Оружие", ["rifle", "shotgun", "sniper", "rocket", "explode", "wand", "spellhit", "knife", "stab", "throw", "bounce", "whiz", "impact"]],
   ["Бойцы", ["pain", "death", "gib", "step", "snowstep", "jump", "land", "pad", "respawn"]],
   ["Оружие в руках", ["reload", "reloaded", "empty", "switch"]],
   ["Интерфейс и предметы", ["hit", "head", "kill", "pickup", "health", "armor", "weapon", "power", "streak", "bell"]]];
@@ -3216,6 +3292,7 @@ const NET = {
       return;
     }
     if (m.t === "rocket") { if (p.dead) return; p.protect = 0; p.anim.kick = 1; game.proj.push({ type: "rocket", pos: m.o, vel: vscale(vnorm(m.d), WEAPONS.rocket.speed), owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 }); game.emit("shot", { p, w: "rocket", src: c.uid }); return; }
+    if (m.t === "spell") { if (p.dead) return; p.protect = 0; p.anim.kick = 1; game.proj.push({ type: "spell", pos: m.o, vel: vscale(vnorm(m.d), WEAPONS.wand.speed), owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 }); game.emit("shot", { p, w: "wand", src: c.uid }); return; }
     if (m.t === "gren") { if (p.dead) return; p.protect = 0; game.proj.push({ type: "gren", pos: m.o, vel: m.v, owner: p, t: 0, quad: p.pw.quad > 0 ? 2 : 1 }); game.emit("throw", p); return; }
     if (m.t === "fall") { if (!p.dead) game.damage(p, p.lastHitBy && game.t - p.lastHitT < 3 ? p.lastHitBy : null, clamp(+m.d || 0, 0, 200), { w: "fall", zone: "body", pos: p.pos, fall: true }); return; }
     if (m.t === "void") { if (!p.dead) game.kill(p, p.lastHitBy && game.t - p.lastHitT < 4 ? p.lastHitBy : null, "fall"); return; }
@@ -3261,7 +3338,7 @@ const NET = {
     const P = game.players.map((p) => [p.id, r2(p.pos[0]), r2(p.pos[1]), r2(p.pos[2]), r2(p.vel[0]), r2(p.vel[1]), r2(p.vel[2]), r2(p.yaw), r2(p.pitch),
       (p.dead ? 1 : 0) | (p.crouch ? 2 : 0) | (p.onGround ? 4 : 0) | (p.scoped ? 8 : 0), WORDER.indexOf(p.cur), Math.round(p.hp), Math.round(p.armor),
       r2(p.pw.quad), r2(p.pw.invis), r2(p.pw.haste), r2(Math.max(0, p.protect || 0))]);
-    const Rr = game.proj.map((q) => [q.type === "rocket" ? 0 : 1, r2(q.pos[0]), r2(q.pos[1]), r2(q.pos[2]), r2(q.vel[0]), r2(q.vel[1]), r2(q.vel[2])]);
+    const Rr = game.proj.map((q) => [q.type === "rocket" ? 0 : q.type === "gren" ? 1 : 2, r2(q.pos[0]), r2(q.pos[1]), r2(q.pos[2]), r2(q.vel[0]), r2(q.vel[1]), r2(q.vel[2])]);
     return { t: "S", rl: Math.round(game.roundLeft), it: game.items.map((it) => (it.t > 0 ? 0 : 1)).join(""), P, R: Rr };
   },
   // ═════ КЛИЕНТ ═════
@@ -3297,7 +3374,7 @@ const NET = {
       wire(game); fx.clear(); sfx.setAmbient(game.map.id === "ice");
       for (const pl of m.players) this.addRemote(pl, pl.id === m.you);
       me = game.byId(m.you);
-      game.on("shot", (e) => { if (e.p !== me || e.w === "rocket") return; this.send({ t: "shot", w: e.w, o: e.origin || me.eye, e: (e.hits || []).map((h) => h.end), h: this.pend.hits, im: this.pend.imp }); this.pend.hits = []; this.pend.imp = []; });
+      game.on("shot", (e) => { if (e.p !== me || e.w === "rocket" || e.w === "wand") return; this.send({ t: "shot", w: e.w, o: e.origin || me.eye, e: (e.hits || []).map((h) => h.end), h: this.pend.hits, im: this.pend.imp }); this.pend.hits = []; this.pend.imp = []; });
       for (const n of ["reload", "switch", "empty"]) game.on(n, (p) => { if (p === me) this.send({ t: "snd", n }); });
       started = true; onlineMsg("");
       if (this.joinWait) { this.joinWait(); this.joinWait = null; }
@@ -3343,7 +3420,7 @@ const NET = {
   applySnap(s) {
     game.roundLeft = s.rl;
     s.it.split("").forEach((b, i) => { if (game.items[i]) game.items[i].t = b === "1" ? 0 : 1; });
-    const old = game.proj; game.proj = s.R.map((q, i) => ({ type: q[0] ? "gren" : "rocket", pos: [q[1], q[2], q[3]], vel: [q[4], q[5], q[6]], t: (old[i] && old[i].t) || 0 }));
+    const old = game.proj; game.proj = s.R.map((q, i) => ({ type: ["rocket", "gren", "spell"][q[0]] || "rocket", pos: [q[1], q[2], q[3]], vel: [q[4], q[5], q[6]], t: (old[i] && old[i].t) || 0 }));
     for (const row of s.P) {
       const [id, x, y, z, vx, vy, vz, yaw, pitch, fl, wi, hp, ar, pq, pi, ph, pr] = row;
       const p = game.byId(id); if (!p) continue;
