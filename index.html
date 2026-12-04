@@ -134,6 +134,25 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
 .dlg-row .btn{padding:10px 14px;font-size:14px}
 .ghost{background:transparent;color:var(--screen);box-shadow:inset 0 0 0 1px var(--line)}
 
+/* Новогодний сезон: анонс, вкладки, снег, праздничные цвета */
+.nyBanner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px;border-radius:18px;border:1px solid #6b2a35;
+  background:linear-gradient(120deg,#3a1420 0%,#1b3a2a 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.nyBanner .big{font-size:30px;line-height:1;flex:none}
+.nyBanner .txt{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.nyBanner b{font-family:var(--font-display);font-weight:600;font-size:16px;line-height:1.25}
+.nyBanner span{font-size:13px;color:#e8dcc8}
+.nyBanner .cd{font-family:var(--font-display);font-weight:800;font-size:15px;color:#ffd76a;font-variant-numeric:tabular-nums;flex:none;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:inherit;font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--seat);color:var(--dim);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--lamp);color:var(--lamp-ink);border-color:var(--lamp)}
+.tab:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.tab small{font-weight:600;opacity:.8}
+body.ny{--lamp:#e8b64a;--velvet:#b3263a;background:radial-gradient(ellipse at 50% -10%,#24324a 0%,var(--hall) 60%) fixed}
+body.ny .stage{border-color:#3e5a46}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:fall var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes fall{to{transform:translate3d(var(--x),110vh,0)}}
+.wrap{position:relative;z-index:2}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
   background:var(--screen);color:#211a2c;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:20}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -143,7 +162,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
 <body>
 <div class="wrap" id="app">
   <header>
-    <h1>Кино-<span>рулетка</span></h1>
+    <h1 id="h1">Кино-<span>рулетка</span></h1>
     <div class="hdr-right">
       <div class="status" id="status" data-s="loading"><span class="dot"></span><span id="statusText">Подключаю общий список…</span></div>
       <a class="coins" id="coins" href="./poker.html" hidden title="Твои фишки для покера"><span class="coin"></span><span id="coinsVal">0</span></a>
@@ -152,6 +171,16 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
       <button class="mini auth" id="authBtn" type="button">Войти</button>
     </div>
   </header>
+
+  <div class="nyBanner" id="nyBanner" hidden>
+    <div class="big" aria-hidden="true">🎄</div>
+    <div class="txt"><b id="nyTitle"></b><span id="nySub"></span></div>
+    <div class="cd" id="nyCd"></div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Какая рулетка" hidden>
+    <button class="tab" id="tabNy" type="button" role="tab">🎄 Новогодняя</button>
+    <button class="tab" id="tabMain" type="button" role="tab">🎬 Обычная</button>
+  </div>
 
   <div class="grid">
     <section class="stage" aria-label="Колесо">
@@ -205,6 +234,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
   </div>
 </div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div class="snow" id="snow" hidden aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -235,6 +265,24 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     {bg:"#d99a2b", fg:"#2a1d05"}
   ];
   const SEED = {"s00": {"title": "Волк с Уолл-стрит", "status": "queue", "addedAt": 1794423000000}, "s01": {"title": "Властелин колец: Братство кольца", "status": "queue", "addedAt": 1794423000001}, "s02": {"title": "Три билборда на границе Эббинга, Миссури", "status": "queue", "addedAt": 1794423000002}, "s03": {"title": "Под покровом ночи", "status": "queue", "addedAt": 1794423000003}, "s04": {"title": "Стрингер", "status": "queue", "addedAt": 1794423000004}, "s05": {"title": "Пленницы", "status": "queue", "addedAt": 1794423000005}, "s06": {"title": "Мальчик в полосатой пижаме", "status": "queue", "addedAt": 1794423000006}, "s07": {"title": "Безбрачная неделя", "status": "queue", "addedAt": 1794423000007}, "s08": {"title": "Семь психопатов", "status": "watched", "addedAt": 1794423000008}, "s09": {"title": "Пятница, 13-е. Часть 3", "status": "watched", "addedAt": 1794423000009}, "s10": {"title": "Большой Лебовски", "status": "watched", "addedAt": 1794423000010}, "s11": {"title": "Святые из Бундока", "status": "watched", "addedAt": 1794423000011}, "s12": {"title": "Горе-творец", "status": "watched", "addedAt": 1794423000012}, "s13": {"title": "Несносные боссы", "status": "watched", "addedAt": 1794423000013}, "s14": {"title": "Суперперцы", "status": "watched", "addedAt": 1794423000014}, "s15": {"title": "День шакала", "status": "watched", "addedAt": 1794423000015}, "s16": {"title": "Моби Дик", "status": "watched", "addedAt": 1794423000016}};
+  /* Новогодний сезон: сам включается и выключается по датам (время Киева) */
+  const NY_START = Date.parse("2026-12-10T00:00:00+02:00");
+  const NY_END = Date.parse("2027-01-16T00:00:00+02:00");   // последний день — 15 января
+  const SEG_NY = [
+    {bg:"#b3263a", fg:"#fff4f0"},
+    {bg:"#1f6b46", fg:"#f1ffe9"},
+    {bg:"#f2ede2", fg:"#7a1424"},
+    {bg:"#d4a537", fg:"#2a1d05"}
+  ];
+  const NY_TEST = (new URLSearchParams(location.search).get("nytest") || "");
+  function nyPhase(){
+    if(NY_TEST === "before" || NY_TEST === "on" || NY_TEST === "after") return NY_TEST;
+    const t = Date.now();
+    return t < NY_START ? "before" : t < NY_END ? "on" : "after";
+  }
+  let phase = nyPhase();
+  let kind = phase === "on" ? "ny" : "main";   // какая рулетка открыта: ny | main
+  const isNy = f => !!(f && f.ny);
   const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let films = [], sugs = [];
@@ -248,7 +296,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
   const WHO_KEY = "mega-ruletka-who";
   const metaText = f => [f.year ? f.year + " г." : "", f.by ? "добавил(а) " + f.by : ""].filter(Boolean).join(" · ");
   function nameCell(f){
-    const nm = document.createElement("span"); nm.className = "name"; nm.textContent = f.title;
+    const nm = document.createElement("span"); nm.className = "name"; nm.textContent = (f.ny ? "🎄 " : "") + f.title;
     const m = metaText(f);
     if(m){ const sm = document.createElement("small"); sm.textContent = m; nm.appendChild(sm); }
     return nm;
@@ -266,7 +314,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     try{ localStorage.setItem(WHO_KEY, by); }catch(e){}
     return {title, year, by};
   }
-  const queue = () => films.filter(f => f.status !== "watched")
+  const queue = () => films.filter(f => f.status !== "watched" && isNy(f) === (kind === "ny"))
     .sort((a,b) => (a.addedAt||0) - (b.addedAt||0) || String(a.title).localeCompare(String(b.title)));
   const watched = () => films.filter(f => f.status === "watched")
     .sort((a,b) => (b.watchedAt||0) - (a.watchedAt||0));
@@ -328,17 +376,21 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     if(films.some(f => norm(f.title) === norm(title))){ toast("«" + title + "» уже есть в списке"); return false; }
     if(sugs.some(x => norm(x.title) === norm(title))){ toast("«" + title + "» уже ждёт одобрения"); return false; }
     if(isAdmin){
-      return adminDo(() => req("POST", "/films", {title, year:d.year, by:d.by, status:"queue", addedAt:Date.now()}, true), "Добавлено: «" + title + "»");
+      const fb = {title, year:d.year, by:d.by, status:"queue", addedAt:Date.now()};
+      if(kind === "ny") fb.ny = true;
+      return adminDo(() => req("POST", "/films", fb, true), (kind === "ny" ? "🎄 В новогоднюю: «" : "Добавлено: «") + title + "»");
     }
     if(canReward()){
       try{
-        await api("suggest", {title, year:d.year, by:d.by});
+        await api("suggest", {title, year:d.year, by:d.by, ny:kind === "ny"});
         toast("Предложено! Когда фильм одобрят, получишь " + fmtN(FILM_REWARD) + " фишек");
         return true;
       }catch(e){ toast(e.message); return false; }
     }
     try{
-      await req("POST", "/suggestions", {title, year:d.year, by:d.by, addedAt:Date.now()});
+      const sb = {title, year:d.year, by:d.by, addedAt:Date.now()};
+      if(kind === "ny") sb.ny = true;
+      await req("POST", "/suggestions", sb);
       toast(user ? "Предложено! Появится в рулетке после одобрения" : "Предложено! Войди через Google, чтобы получать фишки за фильмы");
       return true;
     }catch(e){ toast("Не отправилось, проверь интернет"); return false; }
@@ -364,7 +416,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     }
     if(!films.some(f => norm(f.title) === norm(x.title))){
       const body = {title:x.title, status:"queue", addedAt:Date.now()};
-      if(x.year) body.year = x.year; if(x.by) body.by = x.by;
+      if(x.year) body.year = x.year; if(x.by) body.by = x.by; if(x.ny) body.ny = true;
       const ok = await adminDo(() => req("POST", "/films", body, true));
       if(!ok) return;
     }
@@ -487,8 +539,9 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
   /* ---------- колесо ---------- */
   const canvas = $("wheel");
   function colorFor(i, n){
-    if(n > 1 && i === n-1 && (n-1) % SEG.length === 0) return SEG[2];
-    return SEG[i % SEG.length];
+    const P = kind === "ny" ? SEG_NY : SEG;
+    if(n > 1 && i === n-1 && (n-1) % P.length === 0) return P[2];
+    return P[i % P.length];
   }
   function fit(ctx, text, max){
     if(ctx.measureText(text).width <= max) return text;
@@ -511,7 +564,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
       ctx.setLineDash([6,8]); ctx.strokeStyle = "#352d49"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "#a89fbb"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = "600 15px Manrope, system-ui, sans-serif";
-      ctx.fillText(mode === "loading" ? "Загружаю…" : "Добавь фильмы", c, c);
+      ctx.fillText(mode === "loading" ? "Загружаю…" : kind === "ny" ? "Добавь новогодние фильмы" : "Добавь фильмы", c, c);
       return;
     }
     const n = items.length, seg = Math.PI*2/n;
@@ -531,7 +584,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     for(let b=0;b<bulbs;b++){
       const a = b/bulbs*Math.PI*2;
       ctx.beginPath(); ctx.arc(c + Math.cos(a)*(R+1), c + Math.sin(a)*(R+1), 2.2, 0, Math.PI*2);
-      ctx.fillStyle = b % 2 ? "#f2b544" : "#f3ebdb"; ctx.fill();
+      ctx.fillStyle = kind === "ny" ? ["#ff4d5e","#5fd38d","#ffd76a"][b % 3] : (b % 2 ? "#f2b544" : "#f3ebdb"); ctx.fill();
     }
     ctx.beginPath(); ctx.arc(c,c,R*0.13,0,Math.PI*2); ctx.fillStyle = "#15121d"; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = "#f2b544"; ctx.stroke();
@@ -539,7 +592,7 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
   function rnd(){ try{ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }catch(e){ return Math.random(); } }
   function spin(){
     const items = queue();
-    if(spinning || !items.length) return;
+    if(spinning || !items.length || (kind === "ny" && phase !== "on")) return;
     hideTicket();
     if(items.length === 1){ showTicket(items[0]); return; }
     spinning = true; spinItems = items.slice(); render();
@@ -589,7 +642,44 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     const b = document.createElement("button"); b.type = "button"; b.className = "mini " + (cls || ""); b.textContent = text;
     b.addEventListener("click", onClick); return b;
   }
+  function fmtLeft(ms){
+    const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+    return (d ? d + " дн " : "") + h + " ч " + mm + " мин";
+  }
+  function renderSeason(){
+    phase = nyPhase();
+    if(phase === "after" && kind === "ny" && !isAdmin) kind = "main";
+    const on = phase === "on";
+    const showTabs = phase !== "after" || isAdmin;
+    $("tabs").hidden = !showTabs;
+    $("tabNy").setAttribute("aria-selected", String(kind === "ny"));
+    $("tabMain").setAttribute("aria-selected", String(kind !== "ny"));
+    $("tabNy").innerHTML = "🎄 Новогодняя" + (phase === "before" ? " <small>· с 10.12</small>" : phase === "after" ? " <small>· закрыта</small>" : "");
+    const nb = $("nyBanner");
+    nb.hidden = phase === "after";
+    if(phase === "before"){
+      $("nyTitle").textContent = "Скоро: Новогодняя кино-рулетка!";
+      $("nySub").textContent = "С 10 декабря по 15 января крутим только рождественские и новогодние фильмы. Уже можно предлагать их во вкладке «Новогодняя».";
+      $("nyCd").textContent = "до старта " + fmtLeft(NY_START - Date.now());
+    } else if(on){
+      $("nyTitle").textContent = "Новогодняя кино-рулетка открыта!";
+      $("nySub").textContent = "До 15 января колесо крутит рождественские и новогодние фильмы. Обычная рулетка тоже работает, во второй вкладке.";
+      $("nyCd").textContent = "осталось " + fmtLeft(NY_END - Date.now());
+    }
+    document.body.classList.toggle("ny", kind === "ny");
+    $("snow").hidden = !(on && kind === "ny") || reduced;
+    if(!$("snow").hidden && !$("snow").childElementCount){
+      let h = "";
+      for(let i=0;i<34;i++){
+        const s = (2 + rnd()*4).toFixed(1), o = (.35 + rnd()*.5).toFixed(2), d = (9 + rnd()*12).toFixed(1), dl = (-rnd()*20).toFixed(1), x = (rnd()*80 - 40).toFixed(0);
+        h += `<i style="left:${(rnd()*100).toFixed(1)}%;--s:${s}px;--o:${o};--d:${d}s;--dl:${dl}s;--x:${x}px"></i>`;
+      }
+      $("snow").innerHTML = h;
+    }
+    $("h1").innerHTML = kind === "ny" ? "Новогодняя <span>кино-рулетка</span> 🎄" : "Кино-<span>рулетка</span>";
+  }
   function render(){
+    renderSeason();
     $("status").dataset.s = mode;
     $("statusText").textContent = STATUS[mode];
     $("app").classList.toggle("ro", !isAdmin);
@@ -608,13 +698,16 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
     const q = queue(), w = watched();
     $("qCount").textContent = q.length;
     $("wCount").textContent = w.length;
-    $("spinBtn").disabled = spinning || !q.length;
-    $("spinBtn").textContent = spinning ? "Крутится…" : "Крутить";
+    const locked = kind === "ny" && phase !== "on";
+    $("spinBtn").disabled = spinning || !q.length || locked;
+    $("spinBtn").textContent = spinning ? "Крутится…" : locked ? (phase === "before" ? "Откроется 10 декабря" : "Сезон закончился") : "Крутить";
+    $("hint").textContent = kind === "ny" ? "Колесо выбирает из новогодних фильмов, которые ещё не смотрели." : "Колесо выбирает только из тех, что ещё не смотрели.";
+    $("addInput").placeholder = kind === "ny" ? (isAdmin ? "Новогодний фильм" : "Предложить новогодний фильм") : $("addInput").placeholder;
 
     const ql = $("qList"); ql.textContent = "";
     if(!q.length){
       const p = document.createElement("p"); p.className = "empty";
-      p.textContent = mode === "loading" ? "Загружаю фильмы…" : "Пока пусто.";
+      p.textContent = mode === "loading" ? "Загружаю фильмы…" : kind === "ny" ? "Новогодних фильмов пока нет. Предложи «Один дома» или «Иронию судьбы»!" : "Пока пусто.";
       ql.appendChild(p);
     }
     q.forEach((f,i) => {
@@ -669,6 +762,20 @@ dialog .sub{margin:0 0 12px;font-size:13px;color:var(--dim)}
   }
 
   /* ---------- события ---------- */
+  function setKind(k){
+    if(spinning || kind === k) return;
+    kind = k; hideTicket(); rot = 0; render();
+  }
+  $("tabNy").addEventListener("click", () => setKind("ny"));
+  $("tabMain").addEventListener("click", () => setKind("main"));
+  setInterval(() => {
+    const was = phase; phase = nyPhase();
+    if(was !== phase){
+      if(phase === "on" && !spinning){ kind = "ny"; hideTicket(); }
+      if(phase === "after" && kind === "ny" && !spinning){ kind = "main"; hideTicket(); }
+    }
+    if(!spinning) render(); else renderSeason();
+  }, 30000);
   $("spinBtn").addEventListener("click", spin);
   $("againBtn").addEventListener("click", spin);
   $("watchBtn").addEventListener("click", async () => {
