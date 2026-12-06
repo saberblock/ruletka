@@ -94,7 +94,7 @@ li:first-child{border-top:0}
 .mini{font:inherit;font-size:12px;font-weight:700;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;flex:none}
 .mini:hover{color:var(--screen);border-color:var(--dim)}
 .mini.confirm{color:#fff;background:var(--velvet);border-color:var(--velvet)}
-.watched .name{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(168,159,187,.5)}
+.watched .name{color:var(--dim)}.watched .name > .t{text-decoration:line-through;text-decoration-color:rgba(168,159,187,.5)}
 .empty{color:var(--dim);font-size:14px;margin:0;padding:6px 0}
 .note{font-size:13px;color:var(--dim);margin:0}
 .ro .write{display:none!important}
@@ -156,6 +156,70 @@ body.ny .stage{border-color:#3e5a46}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
   background:var(--screen);color:#211a2c;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:20}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* IMDb: постеры, рейтинг, карточка фильма */
+.poster{width:34px;height:50px;border-radius:6px;flex:none;background:var(--hall);border:1px solid var(--line);display:grid;place-items:center;font-size:15px;color:var(--dim);cursor:pointer;padding:0;overflow:hidden}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.name{cursor:pointer}
+.rate{font-size:12px;font-weight:800;color:var(--lamp);flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+li.vetoed .poster,li.vetoed .name > span.t{opacity:.45}
+li.vetoed .name > span.t{text-decoration:line-through}
+.vtag{display:block;font-size:12px;font-weight:700;color:var(--warn);margin-top:1px}
+.mini.veto{padding:5px 8px}
+.pop{position:fixed;z-index:30;width:min(320px,calc(100vw - 24px));display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px;border-radius:14px;
+  background:#120f19;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.55);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.pop.on{opacity:1;transform:none}
+.pop img,.fc img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--hall);display:block}
+.pop b{font-family:var(--font-display);font-weight:600;font-size:14px;line-height:1.2;display:block;margin-bottom:4px}
+.pop p,.fc p{margin:4px 0 0;font-size:12.5px;color:var(--dim);line-height:1.4}
+.pop .big,.fc .big{font-size:20px;font-weight:800;color:var(--lamp);font-variant-numeric:tabular-nums}
+.pop .big small,.fc .big small{font-size:12px;font-weight:600;color:var(--dim)}
+.gen{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.gen span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--screen)}
+.fc{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;margin-bottom:4px}
+.fc .noimg,.pop .noimg{aspect-ratio:2/3;border-radius:8px;background:var(--hall);display:grid;place-items:center;font-size:30px}
+.fc h3{margin-bottom:2px}
+.fc .orig{font-size:12px;color:var(--dim);margin:0}
+dialog.wide{width:min(480px,calc(100vw - 24px))}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.imdbRow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:4px 6px 4px 4px;border-radius:10px;border:1px solid var(--lamp);background:rgba(242,181,68,.08);min-width:0}
+.chip img{width:24px;height:36px;object-fit:cover;border-radius:4px}
+.chip button{font:inherit;border:0;background:transparent;color:var(--dim);cursor:pointer;font-size:16px;padding:0 4px}
+.sform{display:flex;gap:8px;margin-bottom:10px}
+.res{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow:auto}
+.res button{font:inherit;color:var(--screen);text-align:left;display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--hall);cursor:pointer}
+.res button:hover,.res button:focus-visible{border-color:var(--lamp);outline:none}
+.res img,.res .noimg{width:38px;height:56px;object-fit:cover;border-radius:6px;flex:none;background:var(--seat);display:grid;place-items:center}
+.res b{display:block;font-size:14px}
+.res small{display:block;font-size:12px;color:var(--dim)}
+/* Билет: постер и подробности */
+.t-top{display:flex;gap:12px;align-items:flex-start}
+.t-top img{width:74px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.t-txt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.t-info{font-size:13px;color:#3d3350}
+.t-info .r{font-weight:800;color:#8a5a00}
+.t-plot{font-size:12.5px;color:#5c5170;margin:2px 0 0;line-height:1.4}
+.t-actions a.btn{padding:10px 14px;font-size:14px}
+@media (max-width:560px){#qList li,#wList li,#sList li{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}#qList .name,#wList .name,#sList .name{flex:1 1 calc(100% - 140px)}}
+/* Звук и конфетти */
+.spinRow{display:flex;align-items:center;gap:10px}
+.mute{width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:18px}
+#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
+/* Статистика */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.tile{background:var(--hall);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-family:var(--font-display);font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--dim)}
+.stat h4{margin:4px 0 6px;font-size:13px;font-weight:800;color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(70px,120px) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.bar .tr{height:10px;border-radius:999px;background:var(--hall);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:999px;background:var(--lamp)}
+.bar .v{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.best{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.best span{color:var(--dim)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="icon" type="image/png" href="./img/favicon-48.png">
@@ -201,18 +265,27 @@ body.ny .stage{border-color:#3e5a46}
         <div class="pointer" aria-hidden="true"></div>
         <canvas id="wheel" role="img" aria-label="Колесо с фильмами"></canvas>
       </div>
-      <button class="btn spin" id="spinBtn" type="button">Крутить</button>
+      <div class="spinRow"><button class="btn spin" id="spinBtn" type="button">Крутить</button><button class="btn ghost mute" id="muteBtn" type="button">🔊</button></div>
       <p class="hint" id="hint">Колесо выбирает только из тех, что ещё не смотрели.</p>
       <div class="ticket" id="ticket" hidden aria-live="polite">
         <div class="t-main">
-          <span class="t-label">Выпало</span>
-          <span class="t-title" id="tTitle"></span>
-          <span class="t-meta" id="tMeta"></span>
+          <div class="t-top">
+            <img id="tImg" alt="" referrerpolicy="no-referrer" hidden>
+            <div class="t-txt">
+              <span class="t-label">Выпало</span>
+              <span class="t-title" id="tTitle"></span>
+              <span class="t-meta" id="tMeta"></span>
+              <span class="t-info" id="tInfo"></span>
+            </div>
+          </div>
+          <p class="t-plot" id="tPlot" hidden></p>
         </div>
         <div class="t-side"><small>СЕАНС</small><b id="tNum">1</b><small>20:00 КИЕВ</small></div>
         <div class="t-actions">
           <button class="btn go write" id="watchBtn" type="button">Смотрим, в просмотренные</button>
           <button class="btn again" id="againBtn" type="button">Крутить ещё</button>
+          <a class="btn again" id="tImdb" target="_blank" rel="noopener" hidden>IMDb ↗</a>
+          <a class="btn again" id="tTrailer" target="_blank" rel="noopener">▶ Трейлер</a>
         </div>
       </div>
     </section>
@@ -225,6 +298,7 @@ body.ny .stage{border-color:#3e5a46}
           <input type="number" id="addYear" placeholder="Год" min="1888" max="2100" inputmode="numeric" aria-label="Год выхода">
           <input type="text" id="addWho" placeholder="Кто добавил" maxlength="30" aria-label="Кто добавил">
           <button class="btn add" type="submit" id="addBtn">Добавить</button>
+          <div class="imdbRow"><button class="mini" type="button" id="imdbBtn">🔎 Найти на IMDb: постер и рейтинг</button><span class="chip" id="imdbChip" hidden></span></div>
         </form>
         <p class="note" id="roNote" hidden>Предложенный фильм попадёт в рулетку, когда его одобрит админ.</p>
         <ul id="qList"></ul>
@@ -242,6 +316,11 @@ body.ny .stage{border-color:#3e5a46}
           <button class="btn add" type="submit" id="addWBtn">Добавить</button>
         </form>
         <ul id="wList" class="watched"></ul>
+      </section>
+      <section class="box" id="statBox">
+        <h2>Статистика</h2>
+        <div id="stats"></div>
+        <button class="mini" type="button" id="bulkBtn" hidden></button>
       </section>
     </div>
   </div>
@@ -309,7 +388,9 @@ body.ny .stage{border-color:#3e5a46}
   const WHO_KEY = "mega-ruletka-who";
   const metaText = f => [f.year ? f.year + " г." : "", f.by ? "добавил(а) " + f.by : ""].filter(Boolean).join(" · ");
   function nameCell(f){
-    const nm = document.createElement("span"); nm.className = "name"; nm.textContent = (f.ny ? "🎄 " : "") + f.title;
+    const nm = document.createElement("span"); nm.className = "name";
+    const tt = document.createElement("span"); tt.className = "t"; tt.textContent = (f.ny ? "🎄 " : "") + f.title; nm.appendChild(tt);
+    nm.addEventListener("click", () => openCard(f));
     const m = metaText(f);
     if(m){ const sm = document.createElement("small"); sm.textContent = m; nm.appendChild(sm); }
     return nm;
@@ -391,11 +472,12 @@ body.ny .stage{border-color:#3e5a46}
     if(isAdmin){
       const fb = {title, year:d.year, by:d.by, status:"queue", addedAt:Date.now()};
       if(kind === "ny") fb.ny = true;
+      if(d.imdb) fb.imdb = d.imdb;
       return adminDo(() => req("POST", "/films", fb, true), (kind === "ny" ? "🎄 В новогоднюю: «" : "Добавлено: «") + title + "»");
     }
     if(canReward()){
       try{
-        await api("suggest", {title, year:d.year, by:d.by, ny:kind === "ny"});
+        await api("suggest", {title, year:d.year, by:d.by, ny:kind === "ny", imdb:d.imdb ? d.imdb.id : ""});
         toast("Предложено! Когда фильм одобрят, получишь " + fmtN(FILM_REWARD) + " фишек");
         return true;
       }catch(e){ toast(e.message); return false; }
@@ -429,7 +511,7 @@ body.ny .stage{border-color:#3e5a46}
     }
     if(!films.some(f => norm(f.title) === norm(x.title))){
       const body = {title:x.title, status:"queue", addedAt:Date.now()};
-      if(x.year) body.year = x.year; if(x.by) body.by = x.by; if(x.ny) body.ny = true;
+      if(x.year) body.year = x.year; if(x.by) body.by = x.by; if(x.ny) body.ny = true; if(x.imdb) body.imdb = x.imdb;
       const ok = await adminDo(() => req("POST", "/films", body, true));
       if(!ok) return;
     }
@@ -604,7 +686,8 @@ body.ny .stage{border-color:#3e5a46}
   }
   function rnd(){ try{ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }catch(e){ return Math.random(); } }
   function spin(){
-    const items = queue();
+    const items = wheelItems();
+    audio();
     if(spinning || !items.length || (kind === "ny" && phase !== "on")) return;
     hideTicket();
     if(items.length === 1){ showTicket(items[0]); return; }
@@ -617,16 +700,19 @@ body.ny .stage{border-color:#3e5a46}
     const diff = (((base - rot) % TAU) + TAU) % TAU;
     const start = rot, target = rot + diff + TAU*(reduced ? 1 : 14);
     const dur = reduced ? 700 : 12000, t0 = performance.now();
+    let lastSeg = -1;
     function frame(t){
       const p = Math.min(1, (t - t0)/dur);
       const e = 1 - Math.pow(1 - p, 5);
       rot = start + (target - start)*e;
+      const under = Math.floor(((((-Math.PI/2 - rot) % TAU) + TAU) % TAU) / seg);
+      if(under !== lastSeg){ lastSeg = under; tick(); }
       draw(spinItems);
       if(p < 1){ requestAnimationFrame(frame); return; }
       rot = rot % TAU;
       const chosen = spinItems[i];
       spinning = false; spinItems = null;
-      render(); showTicket(chosen);
+      render(); showTicket(chosen); fanfare(); confetti();
     }
     requestAnimationFrame(frame);
   }
@@ -635,9 +721,329 @@ body.ny .stage{border-color:#3e5a46}
     $("tTitle").textContent = f.title;
     $("tMeta").textContent = metaText(f);
     $("tNum").textContent = String(watched().length + 1);
+    const i = f.imdb || null;
+    $("tImg").hidden = !(i && i.poster);
+    if(i && i.poster) $("tImg").src = pimg(i.poster, 200);
+    $("tInfo").innerHTML = i ? [i.rating ? `<span class="r">★ ${i.rating.toFixed(1)}</span>` : "", escH(fmtRun(i.runtime)), escH((i.genres||[]).slice(0,3).map(gRu).join(", "))].filter(Boolean).join(" · ") : "";
+    $("tPlot").hidden = !(i && i.plot);
+    $("tPlot").textContent = i && i.plot ? i.plot : "";
+    $("tImdb").hidden = !i; if(i) $("tImdb").href = imdbLink(f);
+    $("tTrailer").href = trailerLink(f);
     $("ticket").hidden = false;
+    try{ $("ticket").scrollIntoView({block:"nearest", behavior: reduced ? "auto" : "smooth"}); }catch(e){}
   }
   function hideTicket(){ pick = null; $("ticket").hidden = true; }
+
+  /* ---------- IMDb: постеры, рейтинг, карточка ---------- */
+  const GENRE_RU = {Drama:"Драма",Comedy:"Комедия",Crime:"Криминал",Thriller:"Триллер",Horror:"Ужасы",Action:"Боевик",Adventure:"Приключения",
+    Romance:"Мелодрама","Sci-Fi":"Фантастика",Fantasy:"Фэнтези",Mystery:"Детектив",Biography:"Биография",History:"История",War:"Военный",
+    Western:"Вестерн",Animation:"Мультфильм",Family:"Семейный",Music:"Музыка",Musical:"Мюзикл",Sport:"Спорт",Documentary:"Документальный","Film-Noir":"Нуар"};
+  const gRu = g => GENRE_RU[g] || g;
+  const pimg = (u, w) => u ? String(u).replace(/\._V1_[^/]*?\.(jpe?g|png|webp)$/i, "._V1_QL75_UX" + w + "_.$1") : "";
+  const imdbLink = f => f.imdb && f.imdb.id ? "https://www.imdb.com/title/" + f.imdb.id + "/" : "";
+  const trailerLink = f => f.imdb && f.imdb.video ? "https://www.imdb.com/video/" + f.imdb.video + "/"
+    : "https://www.youtube.com/results?search_query=" + encodeURIComponent(f.title + " " + (f.year || "") + " трейлер");
+  const fmtRate = i => i && i.rating ? "★ " + i.rating.toFixed(1) : "";
+  const fmtVotes = n => n >= 1e6 ? (n/1e6).toFixed(1).replace(".0","") + " млн" : n >= 1e3 ? Math.round(n/1e3) + " тыс" : String(n || 0);
+  const fmtRun = m => m ? (m >= 60 ? Math.floor(m/60) + " ч " : "") + (m % 60 ? m % 60 + " мин" : "") : "";
+  const needLogin = () => { if(user && worker) return false; toast(user ? "Сервер ещё не подключился, попробуй через минуту" : "Войди через Google, чтобы искать на IMDb"); return true; };
+  function posterEl(f){
+    const b = document.createElement("button"); b.type = "button"; b.className = "poster";
+    b.setAttribute("aria-label", "Карточка фильма «" + f.title + "»");
+    const u = f.imdb && pimg(f.imdb.poster, 100);
+    if(u){ const im = document.createElement("img"); im.src = u; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; b.appendChild(im); }
+    else b.textContent = "🎬";
+    b.addEventListener("click", () => openCard(f));
+    return b;
+  }
+  function rateEl(f){
+    const s = document.createElement("span"); s.className = "rate";
+    s.textContent = fmtRate(f.imdb); return s;
+  }
+  function infoLine(i){
+    return [i.year, fmtRun(i.runtime)].filter(Boolean).join(" · ");
+  }
+  /* всплывающая карточка при наведении (только мышь) */
+  const pop = document.createElement("div"); pop.className = "pop"; pop.setAttribute("aria-hidden", "true"); document.body.appendChild(pop);
+  const canHover = window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches;
+  let popT;
+  function showPop(f, el){
+    if(!canHover || !f.imdb) return;
+    const i = f.imdb;
+    pop.innerHTML = (i.poster ? `<img src="${escH(pimg(i.poster, 200))}" alt="" referrerpolicy="no-referrer">` : `<div class="noimg">🎬</div>`) +
+      `<div><b>${escH(f.title)}</b>${i.rating ? `<div class="big">★ ${i.rating.toFixed(1)} <small>${fmtVotes(i.votes)} оценок</small></div>` : ""}
+      <p>${escH(infoLine(i))}</p>${(i.genres||[]).length ? `<div class="gen">${i.genres.map(g => `<span>${escH(gRu(g))}</span>`).join("")}</div>` : ""}
+      ${i.plot ? `<p>${escH(i.plot.length > 170 ? i.plot.slice(0,167) + "…" : i.plot)}</p>` : ""}</div>`;
+    const r = el.getBoundingClientRect(), w = pop.offsetWidth || 320, h = pop.offsetHeight || 180;
+    let x = r.left - w - 12; if(x < 8) x = Math.min(r.right + 12, innerWidth - w - 8);
+    let y = Math.min(Math.max(8, r.top + r.height/2 - h/2), innerHeight - h - 8);
+    pop.style.left = x + "px"; pop.style.top = y + "px";
+    clearTimeout(popT); popT = setTimeout(() => pop.classList.add("on"), 60);
+  }
+  function hidePop(){ clearTimeout(popT); pop.classList.remove("on"); }
+  function hoverRow(li, f){
+    li.addEventListener("mouseenter", () => showPop(f, li));
+    li.addEventListener("mouseleave", hidePop);
+  }
+  /* большая карточка фильма */
+  function openCard(f){
+    hidePop();
+    f = films.find(x => x.id === f.id) || sugs.find(x => x.id === f.id) || f;
+    const i = f.imdb || null, d = $("dlg"), form = $("dlgForm");
+    const vb = vetoedBy()[f.id];
+    const inQueue = films.includes(f) && f.status !== "watched";
+    const vs = Object.values(f.viewers || {});
+    d.classList.add("wide");
+    form.innerHTML = `<div class="fc">
+        ${i && i.poster ? `<img src="${escH(pimg(i.poster, 300))}" alt="Постер «${escH(f.title)}»" referrerpolicy="no-referrer">` : `<div class="noimg">🎬</div>`}
+        <div>
+          <h3>${escH((f.ny ? "🎄 " : "") + f.title)}</h3>
+          ${i && i.title && norm(i.title) !== norm(f.title) ? `<p class="orig">${escH(i.title)}</p>` : ""}
+          ${i && i.rating ? `<div class="big">★ ${i.rating.toFixed(1)} <small>IMDb · ${fmtVotes(i.votes)} оценок</small></div>` : ""}
+          <p>${escH([f.year || (i && i.year), i && fmtRun(i.runtime)].filter(Boolean).join(" · "))}</p>
+          ${i && (i.genres||[]).length ? `<div class="gen">${i.genres.map(g => `<span>${escH(gRu(g))}</span>`).join("")}</div>` : ""}
+          ${f.by ? `<p>Добавил(а): ${escH(f.by)}</p>` : ""}
+          ${vs.length ? `<p>Смотрели: ${escH(vs.join(", "))}</p>` : ""}
+          ${vb ? `<p style="color:var(--warn)">🚫 Выкинул(а) ${escH(vb.name)} в этом сеансе</p>` : ""}
+        </div>
+      </div>
+      ${i && i.plot ? `<p class="sub" style="margin-top:8px">${escH(i.plot)}</p>` : ""}
+      ${!i ? `<p class="sub" style="margin-top:8px">${isAdmin ? "Привяжи страницу IMDb, и появятся постер, рейтинг и описание." : "У этого фильма пока нет страницы IMDb."}</p>` : ""}
+      <div class="dlg-row">
+        ${i ? `<a class="btn ghost" href="${escH(imdbLink(f))}" target="_blank" rel="noopener">IMDb ↗</a>` : ""}
+        <a class="btn ghost" href="${escH(trailerLink(f))}" target="_blank" rel="noopener">▶ Трейлер</a>
+        ${isAdmin && films.includes(f) ? `<button class="btn ghost" value="link">🔗 ${i ? "Сменить IMDb" : "Привязать IMDb"}</button>` : ""}
+        ${inQueue && canVeto() && !myVeto() && !vb ? `<button class="btn ghost" value="veto">🚫 Вето</button>` : ""}
+        ${inQueue && myVeto() && myVeto().film === f.id ? `<button class="btn ghost" value="unveto">↩ Вернуть в колесо</button>` : ""}
+        <button class="btn add" value="close">Закрыть</button>
+      </div>`;
+    form.onsubmit = e => {
+      const v = e.submitter && e.submitter.value;
+      if(v === "close") return;
+      e.preventDefault(); d.close();
+      if(v === "link") openSearch(f.title, f.year, info => linkFilm(f, info));
+      if(v === "veto") doVeto(f);
+      if(v === "unveto") undoVeto();
+    };
+    d.showModal();
+  }
+  $("dlg").addEventListener("close", () => $("dlg").classList.remove("wide"));
+  /* поиск на IMDb: по названию или по ссылке */
+  function openSearch(q, year, onPick){
+    if(needLogin()) return;
+    const d = $("dlg"), form = $("dlgForm");
+    d.classList.add("wide");
+    form.innerHTML = `<h3>Найти на IMDb</h3>
+      <p class="sub">Впиши название (можно по-русски) или вставь ссылку на страницу фильма.</p>
+      <div class="sform"><input type="text" id="sQ" maxlength="200" aria-label="Название или ссылка IMDb"><button class="btn add" type="button" id="sGo">Найти</button></div>
+      <div class="res" id="sRes"></div>
+      <div class="dlg-row"><button class="btn ghost" value="cancel">Отмена</button></div>`;
+    const inp = form.querySelector("#sQ"), res = form.querySelector("#sRes");
+    inp.value = q || "";
+    let seq = 0;
+    const pick = async id => {
+      res.innerHTML = `<p class="sub">Загружаю постер и рейтинг…</p>`;
+      try{ const j = await api("imdbInfo", {id}); d.close(); onPick(j.info); }
+      catch(err){ res.innerHTML = `<p class="sub">${escH(err.message)}</p>`; }
+    };
+    const go = async () => {
+      const v = inp.value.trim(); if(!v) return;
+      const tt = (v.match(/tt\d{5,10}/) || [])[0];
+      if(tt){ pick(tt); return; }
+      const my = ++seq;
+      res.innerHTML = `<p class="sub">Ищу…</p>`;
+      try{
+        const j = await api("imdbSearch", {q:v});
+        if(my !== seq) return;
+        const list = (j.results || []).slice().sort((a,b) => (year ? (Math.abs((a.year||0) - year) <= 1 ? 0 : 1) - (Math.abs((b.year||0) - year) <= 1 ? 0 : 1) : 0));
+        res.innerHTML = list.length ? "" : `<p class="sub">Ничего не нашлось. Попробуй английское название или вставь ссылку.</p>`;
+        list.forEach(r => {
+          const b = document.createElement("button"); b.type = "button";
+          b.innerHTML = (r.poster ? `<img src="${escH(pimg(r.poster, 80))}" alt="" referrerpolicy="no-referrer">` : `<span class="noimg">🎬</span>`) +
+            `<span><b>${escH(r.title)}${r.year ? " (" + r.year + ")" : ""}</b><small>${escH([r.type, r.stars].filter(Boolean).join(" · "))}</small></span>`;
+          b.addEventListener("click", () => pick(r.id));
+          res.appendChild(b);
+        });
+      }catch(err){ if(my === seq) res.innerHTML = `<p class="sub">${escH(err.message)}</p>`; }
+    };
+    let deb;
+    inp.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(go, 450); });
+    inp.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); clearTimeout(deb); go(); } });
+    form.querySelector("#sGo").addEventListener("click", go);
+    form.onsubmit = e => { if(!(e.submitter && e.submitter.value === "cancel")) e.preventDefault(); };
+    d.showModal(); inp.focus(); inp.select();
+    if(inp.value) go();
+  }
+  async function linkFilm(f, info){
+    try{ await api("adminImdb", {film:f.id, id:info.id}); toast("«" + f.title + "»: " + (info.rating ? "★ " + info.rating.toFixed(1) + ", " : "") + "постер подтянут"); }
+    catch(e){ toast(e.message); }
+  }
+  /* выбранный в форме фильм с IMDb */
+  let formImdb = null;
+  function renderChip(){
+    const c = $("imdbChip");
+    if(!formImdb){ c.hidden = true; c.textContent = ""; $("imdbBtn").hidden = false; return; }
+    c.hidden = false; $("imdbBtn").hidden = true;
+    c.innerHTML = (formImdb.poster ? `<img src="${escH(pimg(formImdb.poster, 60))}" alt="" referrerpolicy="no-referrer">` : "🎬") +
+      `<span>${escH(formImdb.title)}${formImdb.year ? " (" + formImdb.year + ")" : ""}${formImdb.rating ? " · ★ " + formImdb.rating.toFixed(1) : ""}</span><button type="button" aria-label="Убрать IMDb">✕</button>`;
+    c.querySelector("button").addEventListener("click", () => { formImdb = null; renderChip(); });
+  }
+  $("imdbBtn").addEventListener("click", () => {
+    const y = parseInt($("addYear").value, 10);
+    openSearch($("addInput").value.trim(), y || 0, info => {
+      formImdb = info;
+      if(!$("addInput").value.trim()) $("addInput").value = info.title;
+      if(!$("addYear").value && info.year) $("addYear").value = info.year;
+      renderChip();
+    });
+  });
+  /* подтянуть IMDb для всех старых фильмов разом (админ) */
+  let bulkBusy = false;
+  async function bulkLink(){
+    if(bulkBusy || needLogin()) return;
+    const todo = films.filter(f => !f.imdb);
+    if(!todo.length){ toast("У всех фильмов уже есть IMDb"); return; }
+    bulkBusy = true;
+    let ok = 0, miss = [];
+    for(let k = 0; k < todo.length; k++){
+      const f = todo[k];
+      $("bulkBtn").textContent = "Ищу " + (k + 1) + " из " + todo.length + "…";
+      try{
+        const j = await api("imdbSearch", {q:f.title});
+        const rs = (j.results || []).filter(r => !/episode|podcast|video game/i.test(r.type));
+        const best = (f.year && rs.find(r => r.year && Math.abs(r.year - f.year) <= 1)) || (!f.year && rs[0]);
+        if(!best){ miss.push(f.title); continue; }
+        await api("adminImdb", {film:f.id, id:best.id}); ok++;
+      }catch(e){ miss.push(f.title); }
+    }
+    bulkBusy = false; render();
+    toast("Подтянул " + ok + " из " + todo.length + (miss.length ? ". Не нашёл: " + miss.slice(0,3).join(", ") + (miss.length > 3 ? "…" : "") + " — привяжи их через карточку" : ""));
+  }
+
+  /* ---------- вето: один фильм на человека за сеанс ---------- */
+  let vetoStore = {};
+  const sessionKey = () => "s" + (watched().length + 1);
+  const curVetoes = () => vetoStore[sessionKey()] || {};
+  function vetoedBy(){ const m = {}; Object.values(curVetoes()).forEach(v => { if(v && v.film) m[v.film] = v; }); return m; }
+  const myVeto = () => (user && curVetoes()[user.uid]) || null;
+  const canVeto = () => !!(user && worker);
+  async function doVeto(f){
+    if(needLogin()) return;
+    try{ await api("veto", {film:f.id}); toast("🚫 «" + f.title + "» выкинут из колеса на этот сеанс"); if(pick && pick.id === f.id) hideTicket(); }
+    catch(e){ toast(e.message); }
+  }
+  async function undoVeto(){
+    try{ await api("unveto"); toast("Вето отменено, фильм вернулся в колесо"); }catch(e){ toast(e.message); }
+  }
+  const wheelItems = () => { const vb = vetoedBy(); return queue().filter(f => !vb[f.id]); };
+
+  /* ---------- звук и конфетти ---------- */
+  const MUTE_KEY = "ruletka-mute";
+  let muted = false; try{ muted = localStorage.getItem(MUTE_KEY) === "1"; }catch(e){}
+  let AC = null, lastTick = 0;
+  function audio(){
+    if(!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
+    if(AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function tone(a, f, t, len, type, vol){
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + 0.02);
+  }
+  function tick(){
+    if(muted) return;
+    const now = performance.now(); if(now - lastTick < 28) return; lastTick = now;
+    const a = audio(); if(!a) return;
+    const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+    o.type = "square"; o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(500, t + 0.03);
+    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.06);
+  }
+  function fanfare(){
+    if(muted) return;
+    const a = audio(); if(!a) return;
+    const t = a.currentTime + 0.02;
+    [[523,0],[659,.12],[784,.24],[1047,.36]].forEach(([f,d]) => tone(a, f, t + d, 0.22, "triangle", 0.18));
+    [523,659,784,1047].forEach(f => tone(a, f, t + 0.52, 0.9, "triangle", 0.09));
+    tone(a, 262, t + 0.52, 0.9, "sine", 0.12);
+  }
+  function renderMute(){ $("muteBtn").textContent = muted ? "🔇" : "🔊"; $("muteBtn").setAttribute("aria-label", muted ? "Включить звук" : "Выключить звук"); $("muteBtn").setAttribute("aria-pressed", String(muted)); }
+  $("muteBtn").addEventListener("click", () => { muted = !muted; try{ localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); }catch(e){} renderMute(); if(!muted){ audio(); tick(); } });
+  function confetti(){
+    if(reduced) return;
+    const cv = document.createElement("canvas"); cv.id = "confetti"; document.body.appendChild(cv);
+    const dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+    const cols = kind === "ny" ? ["#ff4d5e","#5fd38d","#ffd76a","#ffffff"] : ["#f2b544","#a42d48","#6cc79a","#f3ebdb","#7b6cff"];
+    const ps = [];
+    for(let i = 0; i < 170; i++){
+      const left = i % 2 === 0;
+      ps.push({x: left ? -10 : W + 10, y: H * (0.55 + rnd()*0.3), vx: (left ? 1 : -1) * (5 + rnd()*9), vy: -(9 + rnd()*10),
+        w: 6 + rnd()*6, h: 4 + rnd()*5, r: rnd()*6, vr: (rnd() - .5) * .4, c: cols[i % cols.length]});
+    }
+    const t0 = performance.now();
+    (function fr(t){
+      const el = t - t0;
+      ctx.clearRect(0, 0, W, H);
+      ps.forEach(p => {
+        p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - el/3600);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+      });
+      if(el < 3600) requestAnimationFrame(fr); else cv.remove();
+    })(t0);
+  }
+
+  /* ---------- статистика ---------- */
+  function renderStats(){
+    const all = films.filter(f => f && f.title), w = all.filter(f => f.status === "watched");
+    const mins = w.reduce((s,f) => s + ((f.imdb && f.imdb.runtime) || 0), 0);
+    const rated = w.filter(f => f.imdb && f.imdb.rating);
+    const avg = rated.length ? rated.reduce((s,f) => s + f.imdb.rating, 0) / rated.length : 0;
+    const who = {};
+    const key = s => String(s || "").trim().replace(/\s+/g, " ");
+    all.forEach(f => {
+      const k = key(f.by); if(!k) return;
+      const id = k.toLowerCase();
+      const o = who[id] || (who[id] = {name:k, added:0, watched:0});
+      o.added++; if(f.status === "watched") o.watched++;
+    });
+    const people = Object.values(who).sort((a,b) => b.watched - a.watched || b.added - a.added);
+    const maxW = Math.max(1, ...people.map(p => p.watched));
+    const viewers = {};
+    w.forEach(f => Object.values(f.viewers || {}).forEach(n => { viewers[n] = (viewers[n] || 0) + 1; }));
+    const vlist = Object.entries(viewers).sort((a,b) => b[1] - a[1]);
+    const best = rated.slice().sort((a,b) => b.imdb.rating - a.imdb.rating);
+    const noImdb = all.filter(f => !f.imdb).length;
+    let h = `<div class="tiles">
+      <div class="tile"><b>${w.length}</b><span>фильмов посмотрели</span></div>
+      <div class="tile"><b>${all.length - w.length}</b><span>ждут в очереди</span></div>
+      ${mins ? `<div class="tile"><b>${Math.round(mins/60)} ч</b><span>кино вместе</span></div>` : ""}
+      ${avg ? `<div class="tile"><b>★ ${avg.toFixed(1)}</b><span>средний IMDb</span></div>` : ""}
+    </div>`;
+    if(people.length){
+      h += `<div class="stat"><h4>Чьи фильмы выпадали и посмотрели</h4><div class="bars">${people.map(p =>
+        `<div class="bar"><span class="nm" title="${escH(p.name)}">${escH(p.name)}</span><span class="tr"><i style="width:${(p.watched / maxW * 100).toFixed(0)}%"></i></span><span class="v">${p.watched} из ${p.added}</span></div>`).join("")}</div></div>`;
+    }
+    if(vlist.length){
+      h += `<div class="stat"><h4>Чаще всех на сеансах</h4><div class="bars">${vlist.slice(0,6).map(([n,c]) =>
+        `<div class="bar"><span class="nm">${escH(n)}</span><span class="tr"><i style="width:${(c / vlist[0][1] * 100).toFixed(0)}%;background:var(--ok)"></i></span><span class="v">${c}</span></div>`).join("")}</div></div>`;
+    }
+    if(best.length >= 2){
+      const top = best[0], low = best[best.length - 1];
+      h += `<div class="stat"><h4>По рейтингу IMDb</h4><div class="best">
+        <div>🏆 Лучший из просмотренных: <b>${escH(top.title)}</b> <span>★ ${top.imdb.rating.toFixed(1)}${top.by ? " · от " + escH(top.by) : ""}</span></div>
+        <div>🥔 Самый слабый: <b>${escH(low.title)}</b> <span>★ ${low.imdb.rating.toFixed(1)}${low.by ? " · от " + escH(low.by) : ""}</span></div></div></div>`;
+    }
+    $("stats").innerHTML = h;
+    const bb = $("bulkBtn");
+    bb.hidden = !(isAdmin && worker && noImdb);
+    if(!bulkBusy) bb.textContent = "🔗 Подтянуть постеры и рейтинги (" + noImdb + " без IMDb)";
+  }
+  $("bulkBtn").addEventListener("click", bulkLink);
 
   /* ---------- отрисовка ---------- */
   const STATUS = {
@@ -708,13 +1114,15 @@ body.ny .stage{border-color:#3e5a46}
     $("addInput").disabled = $("addBtn").disabled = mode === "loading";
     $("addWInput").disabled = $("addWBtn").disabled = mode === "loading";
 
-    const q = queue(), w = watched();
+    const q = queue(), w = watched(), wi = wheelItems(), vb = vetoedBy();
     $("qCount").textContent = q.length;
     $("wCount").textContent = w.length;
     const locked = kind === "ny" && phase !== "on";
-    $("spinBtn").disabled = spinning || !q.length || locked;
+    $("spinBtn").disabled = spinning || !wi.length || locked;
     $("spinBtn").textContent = spinning ? "Крутится…" : locked ? (phase === "before" ? "Откроется 10 декабря" : "Сезон закончился") : "Крутить";
-    $("hint").textContent = kind === "ny" ? "Колесо выбирает из новогодних фильмов, которые ещё не смотрели." : "Колесо выбирает только из тех, что ещё не смотрели.";
+    const mv = myVeto();
+    $("hint").textContent = (kind === "ny" ? "Колесо выбирает из новогодних фильмов, которые ещё не смотрели." : "Колесо выбирает только из тех, что ещё не смотрели.")
+      + (canVeto() ? (mv ? " Твоё вето в этом сеансе: «" + mv.title + "»." : " У тебя одно вето на сеанс: 🚫 у фильма выкинет его из колеса.") : "");
     $("addInput").placeholder = kind === "ny" ? (isAdmin ? "Новогодний фильм" : "Предложить новогодний фильм") : $("addInput").placeholder;
 
     const ql = $("qList"); ql.textContent = "";
@@ -723,17 +1131,32 @@ body.ny .stage{border-color:#3e5a46}
       p.textContent = mode === "loading" ? "Загружаю фильмы…" : kind === "ny" ? "Новогодних фильмов пока нет. Предложи «Один дома» или «Иронию судьбы»!" : "Пока пусто.";
       ql.appendChild(p);
     }
-    q.forEach((f,i) => {
+    q.forEach(f => {
       const li = document.createElement("li");
-      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colorFor(i, q.length).bg;
+      const wix = wi.indexOf(f), v = vb[f.id];
+      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = wix >= 0 ? colorFor(wix, wi.length).bg : "transparent";
       const nm = nameCell(f);
+      if(v){ li.classList.add("vetoed"); const t = document.createElement("small"); t.className = "vtag"; t.textContent = "🚫 выкинул(а) " + v.name; nm.appendChild(t); }
+      li.append(sw, posterEl(f), nm, rateEl(f));
+      if(canVeto()){
+        if(v && user && mv && mv.film === f.id) li.append(btn("↩", "veto", undoVeto));
+        else if(!v && !mv){
+          const vt = btn("🚫", "veto", () => {
+            if(vt.classList.contains("confirm")){ doVeto(f); return; }
+            vt.classList.add("confirm"); vt.textContent = "Вето?";
+            setTimeout(() => { vt.classList.remove("confirm"); vt.textContent = "🚫"; }, 3000);
+          });
+          vt.title = "Вето: выкинуть из колеса на этот сеанс"; li.append(vt);
+        }
+      }
+      hoverRow(li, f);
       const seen = btn("Смотрели", "write", () => markWatched(f));
       const del = btn("Убрать", "write", () => {
         if(del.classList.contains("confirm")){ removeFilm(f.id); return; }
         del.classList.add("confirm"); del.textContent = "Точно?";
         setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Убрать"; }, 3000);
       });
-      li.append(sw, nm, seen, del); ql.appendChild(li);
+      li.append(seen, del); ql.appendChild(li);
     });
 
     const sl = $("sList"); sl.textContent = "";
@@ -741,7 +1164,7 @@ body.ny .stage{border-color:#3e5a46}
     $("sCount").textContent = sugs.length;
     sugs.slice().sort((a,b) => (a.addedAt||0) - (b.addedAt||0)).forEach(x => {
       const li = document.createElement("li");
-      li.appendChild(nameCell(x));
+      li.append(posterEl(x), nameCell(x), rateEl(x)); hoverRow(li, x);
       if(x.uid && worker){ const rw = document.createElement("span"); rw.className = "reward"; rw.title = "Автору придут фишки после одобрения"; rw.innerHTML = '<span class="coin"></span>' + fmtN(FILM_REWARD); li.appendChild(rw); }
       if(isAdmin){ li.append(btn("Одобрить", "ok", () => approve(x)), btn("Отклонить", "", () => reject(x))); }
       else { const t = document.createElement("span"); t.className = "wait"; t.textContent = "на проверке"; li.appendChild(t); }
@@ -760,13 +1183,14 @@ body.ny .stage{border-color:#3e5a46}
       const vs = Object.values(f.viewers || {});
       if(vs.length){ const sm = document.createElement("small"); sm.className = "viewers"; sm.textContent = "смотрели: " + vs.join(", "); nm.appendChild(sm); }
       const wh = document.createElement("span"); wh.className = "when"; wh.textContent = fmt(f.watchedAt);
-      li.append(nm, wh);
+      li.append(posterEl(f), nm, rateEl(f), wh); hoverRow(li, f);
       if(worker) li.append(btn("Кто смотрел", "write", () => whoWatched(f)));
       li.append(btn("Вернуть", "write", () => patchFilm(f.id, {status:"queue", watchedAt:null})));
       wl.appendChild(li);
     });
 
-    if(!spinning) draw(q);
+    renderStats(); renderMute();
+    if(!spinning) draw(wi);
   }
   let tt;
   function toast(msg){
@@ -801,7 +1225,8 @@ body.ny .stage{border-color:#3e5a46}
   $("addForm").addEventListener("submit", async e => {
     e.preventDefault();
     const d = readForm("addInput", "addYear", "addWho"); if(!d) return;
-    if(await addOrSuggest(d)){ $("addInput").value = ""; $("addYear").value = ""; }
+    d.imdb = formImdb;
+    if(await addOrSuggest(d)){ $("addInput").value = ""; $("addYear").value = ""; formImdb = null; renderChip(); }
     $("addInput").focus();
   });
   $("addWForm").addEventListener("submit", async e => {
@@ -810,8 +1235,8 @@ body.ny .stage{border-color:#3e5a46}
     if(await addWatched(d)){ $("addWInput").value = ""; $("addWYear").value = ""; }
     $("addWInput").focus();
   });
-  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if(!spinning) draw(queue()); }, 80); });
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(!spinning) draw(queue()); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if(!spinning) draw(wheelItems()); }, 80); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(!spinning) draw(wheelItems()); });
 
   /* ---------- запуск ---------- */
   try{ const w = localStorage.getItem(WHO_KEY); if(w){ $("addWho").value = w; $("addWWho").value = w; } }catch(e){}
@@ -827,6 +1252,7 @@ body.ny .stage{border-color:#3e5a46}
   fes.onerror = () => { if(mode === "shared"){ mode = "stale"; render(); } };
   fes.onopen = () => { if(mode === "stale"){ mode = "shared"; render(); } };
   listen("/suggestions", st => { sugs = toList(st); render(); });
+  listen("/vetoes", st => { vetoStore = st || {}; render(); });
 })();
 </script>
 </body>
