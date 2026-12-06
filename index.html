@@ -901,14 +901,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   let bulkBusy = false;
   async function bulkLink(){
     if(bulkBusy || needLogin()) return;
-    const todo = films.filter(f => !f.imdb);
-    if(!todo.length){ toast("У всех фильмов уже есть IMDb"); return; }
+    const todo = films.filter(f => !f.imdb || !f.imdb.rating);
+    if(!todo.length){ toast("У всех фильмов уже есть постер и рейтинг"); return; }
     bulkBusy = true;
     let ok = 0, miss = [];
     for(let k = 0; k < todo.length; k++){
       const f = todo[k];
       $("bulkBtn").textContent = "Ищу " + (k + 1) + " из " + todo.length + "…";
       try{
+        if(f.imdb && f.imdb.id){ const j = await api("adminImdb", {film:f.id, id:f.imdb.id}); if(j.info && j.info.rating) ok++; else miss.push(f.title); continue; }
         const j = await api("imdbSearch", {q:f.title});
         const rs = (j.results || []).filter(r => !/episode|podcast|video game/i.test(r.type));
         const best = (f.year && rs.find(r => r.year && Math.abs(r.year - f.year) <= 1)) || (!f.year && rs[0]);
@@ -917,7 +918,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       }catch(e){ miss.push(f.title); }
     }
     bulkBusy = false; render();
-    toast("Подтянул " + ok + " из " + todo.length + (miss.length ? ". Не нашёл: " + miss.slice(0,3).join(", ") + (miss.length > 3 ? "…" : "") + " — привяжи их через карточку" : ""));
+    toast("Готово: " + ok + " из " + todo.length + (miss.length ? ". Без результата: " + miss.slice(0,3).join(", ") + (miss.length > 3 ? "…" : "") + (miss.some(t => films.some(f => f.title === t && f.imdb)) ? " (рейтинг появится с ключом OMDb)" : " — привяжи через карточку") : ""));
   }
 
   /* ---------- вето: один фильм на человека за сеанс ---------- */
@@ -1017,7 +1018,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     w.forEach(f => Object.values(f.viewers || {}).forEach(n => { viewers[n] = (viewers[n] || 0) + 1; }));
     const vlist = Object.entries(viewers).sort((a,b) => b[1] - a[1]);
     const best = rated.slice().sort((a,b) => b.imdb.rating - a.imdb.rating);
-    const noImdb = all.filter(f => !f.imdb).length;
+    const noImdb = all.filter(f => !f.imdb).length, noRate = all.filter(f => f.imdb && !f.imdb.rating).length;
     let h = `<div class="tiles">
       <div class="tile"><b>${w.length}</b><span>фильмов посмотрели</span></div>
       <div class="tile"><b>${all.length - w.length}</b><span>ждут в очереди</span></div>
@@ -1040,8 +1041,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     }
     $("stats").innerHTML = h;
     const bb = $("bulkBtn");
-    bb.hidden = !(isAdmin && worker && noImdb);
-    if(!bulkBusy) bb.textContent = "🔗 Подтянуть постеры и рейтинги (" + noImdb + " без IMDb)";
+    bb.hidden = !(isAdmin && worker && (noImdb || noRate));
+    if(!bulkBusy) bb.textContent = noImdb ? "🔗 Подтянуть постеры и описания (" + noImdb + " без IMDb)" : "⭐ Обновить рейтинги (" + noRate + " без рейтинга)";
   }
   $("bulkBtn").addEventListener("click", bulkLink);
 
