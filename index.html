@@ -158,6 +158,19 @@ body.ny .stage{border-color:#3e5a46}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="icon" type="image/png" href="./img/favicon-48.png">
+<link rel="apple-touch-icon" href="./img/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1b162a">
+<meta property="og:site_name" content="Лошки">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Кино-рулетка">
+<meta property="og:description" content="Кино-рулетка для вечеров в Дискорде: добавляешь фильмы, крутишь колесо, просмотренные уходят в отдельный список.">
+<meta property="og:url" content="https://saberblock.github.io/ruletka/index.html">
+<meta property="og:image" content="https://saberblock.github.io/ruletka/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 <div class="wrap" id="app">
@@ -166,8 +179,8 @@ body.ny .stage{border-color:#3e5a46}
     <div class="hdr-right">
       <div class="status" id="status" data-s="loading"><span class="dot"></span><span id="statusText">Подключаю общий список…</span></div>
       <a class="coins" id="coins" href="./poker.html" hidden title="Твои фишки для покера"><span class="coin"></span><span id="coinsVal">0</span></a>
-      <a class="mini auth" href="./poker.html" style="text-decoration:none;display:inline-flex;align-items:center">🃏 Покер</a>
       <a class="mini auth" href="./games.html" style="text-decoration:none;display:inline-flex;align-items:center">🎲 Все игры</a>
+      <a class="mini auth" href="./poker.html" style="text-decoration:none;display:inline-flex;align-items:center">🃏 Покер</a>
       <button class="mini auth" id="authBtn" type="button">Войти</button>
     </div>
   </header>
