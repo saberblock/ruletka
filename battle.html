@@ -3167,6 +3167,18 @@ const ICE = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
   { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
 ];
+// ретранслятор (TURN) от Cloudflare: сервер выдаёт временные ключи; без него часть роутеров не соединяется
+let ICE_CACHE = null, TURN_OK = false;
+async function getIce() {
+  if (ICE_CACHE && Date.now() - ICE_CACHE.at < 3 * 3600e3) return ICE_CACHE.ice;
+  let extra = [];
+  const r = await Promise.race([wapi("turn", {}), new Promise((res) => setTimeout(() => res(null), 4000))]);
+  if (r && r.iceServers) extra = Array.isArray(r.iceServers) ? r.iceServers : [r.iceServers];
+  TURN_OK = extra.length > 0;
+  const ice = [ICE[0], ...extra, ...ICE.slice(1)];
+  ICE_CACHE = { at: Date.now(), ice };
+  return ice;
+}
 const ROOM = "poker/battle/room", SIG = "poker/battle/sig";
 const FWD = new Set(["shot", "impact", "dmg", "dmgNum", "kill", "explode", "pad", "power", "powerEnd", "streak", "spree", "respawn", "roundEnd", "vote", "voteOk", "throw", "bounce", "reload", "switch", "empty", "itemBack"]);
 const FB = { user: null, me: null, db: null, auth: null, off: 0, worker: "", ok: false };
@@ -3211,14 +3223,16 @@ const NET = {
   // ── вход в онлайн: есть живой хост — подключаемся, нет — становимся хостом ──
   async play() {
     if (!FB.user) { fbLogin(); return; }
+    if (this.connecting) { this.cancelled = true; if (this.joinRej) this.joinRej(new Error("Подключение отменено")); return; }
     if (this.mode) { start(); return; }
+    this.cancelled = false;
     sfx.init();
     onlineMsg("Подключаемся…");
     const room = (await FB.db.ref(ROOM).once("value")).val();
     try {
       if (this.fresh(room) && room.host !== FB.user.uid) {
         try { await this.startClient(room.host, room.hostName); }
-        catch (e) { this.leave(true); onlineMsg("Повторная попытка…"); await this.startClient(room.host, room.hostName); }
+        catch (e) { if (this.cancelled) throw e; this.leave(true); onlineMsg("Повторная попытка…"); await this.startClient(room.host, room.hostName); }
       } else await this.startHost();
     } catch (e) { onlineMsg(e.message || "Не получилось подключиться"); this.leave(true); }
   },
@@ -3249,7 +3263,7 @@ const NET = {
   },
   async accept(cuid, v) {
     const old = this.conns.get(cuid); if (old) this.drop(old, true);
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const pc = new RTCPeerConnection({ iceServers: await getIce() });
     const c = { last: performance.now(), uid: cuid, pc, name: String(v.name || "Лошок").slice(0, 18), skin: SKINS.some((s) => s.id === v.skin) ? v.skin : "monk", r: null, u: null, p: null };
     this.conns.set(cuid, c);
     pc.ondatachannel = (e) => { const ch = e.channel; ch.onmessage = (m) => this.hostMsg(c, m.data); if (ch.label === "r") { c.r = ch; ch.onclose = () => this.drop(c); } else c.u = ch; };
@@ -3358,7 +3372,8 @@ const NET = {
   // ═════ КЛИЕНТ ═════
   async startClient(hostUid, hostName) {
     const uid = FB.user.uid; this.mode = "client"; this.hostUid = hostUid;
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    this.connecting = hostName || "хосту"; onlineUI();
+    const pc = new RTCPeerConnection({ iceServers: await getIce() });
     const r = pc.createDataChannel("r", { ordered: true }), u = pc.createDataChannel("u", { ordered: false, maxRetransmits: 0 });
     this.host = { pc, r, u };
     r.onmessage = (m) => this.clientMsg(m.data); u.onmessage = (m) => this.clientMsg(m.data);
@@ -3372,7 +3387,19 @@ const NET = {
     this.sigFn = async (s) => { const v = s.val(); if (v && v.answer && !pc.currentRemoteDescription) { try { await pc.setRemoteDescription({ type: "answer", sdp: v.answer }); } catch (e) {} } };
     ref.on("value", this.sigFn);
     onlineMsg(`Подключаемся к ${hostName || "хосту"}…`);
-    await new Promise((res, rej) => { this.joinWait = res; this.joinT = setTimeout(() => rej(new Error("Не получилось подключиться к хосту. Попробуй ещё раз или попроси хоста перезайти.")), 20000); });
+    try {
+      await new Promise((res, rej) => {
+        this.joinWait = res; this.joinRej = rej;
+        this.joinT = setTimeout(() => {
+          const st = pc.iceConnectionState;
+          rej(new Error(st === "checking" || st === "failed" || st === "new"
+            ? (TURN_OK ? "Не получилось соединиться с хостом даже через ретранслятор. Пусть хост перезайдёт в онлайн, и попробуй ещё раз."
+                       : "Не получилось соединиться напрямую, а ретранслятор (TURN) на сервере не настроен. Нужно добавить ключи TURN в Cloudflare.")
+            : "Хост не ответил. Пусть он перезайдёт в онлайн, и попробуй ещё раз."));
+        }, 20000);
+        pc.addEventListener("iceconnectionstatechange", () => { if (pc.iceConnectionState === "failed") { clearTimeout(this.joinT); this.joinT = setTimeout(() => rej(new Error(TURN_OK ? "Соединение не прошло даже через ретранслятор. Попробуй ещё раз." : "Соединение не прошло: ретранслятор (TURN) не настроен на сервере.")), 0); } });
+      });
+    } finally { this.connecting = null; this.joinWait = null; this.joinRej = null; clearTimeout(this.joinT); onlineUI(); }
   },
   send(m, unrel) { if (this.mode !== "client" || !this.host) return; const ch = unrel && this.host.u.readyState === "open" ? this.host.u : this.host.r; if (ch.readyState === "open") { try { ch.send(JSON.stringify(m)); } catch (e) {} } },
   addHit(v, amount, k) { this.pend.hits.push({ v: v.id, d: Math.round(amount * 10) / 10, z: k.zone, pos: k.pos, dir: k.dir, pel: k.pellet ? 1 : 0 }); },
@@ -3505,6 +3532,7 @@ function onlineUI() {
   const b = document.getElementById("mOnline"), lg = document.getElementById("mLogin");
   lg.textContent = FB.user ? "Выйти из аккаунта" : "Войти через Google";
   const room = NET.room, live = NET.fresh(room);
+  if (NET.connecting) { st.innerHTML = `Подключаемся к <b>${esc(NET.connecting)}</b>… Обычно это занимает до 10 секунд.`; b.textContent = "✕ Отменить подключение"; return; }
   if (NET.mode) { st.innerHTML = NET.mode === "host" ? "Ты хост. Друзья подключаются к тебе." : "Ты в онлайн-игре."; b.textContent = "Вернуться в бой"; return; }
   b.textContent = !FB.user ? "🌐 Войти и играть онлайн" : live ? "🌐 Подключиться к игре" : "🌐 Создать онлайн-игру";
   if (live) { const names = Object.values(room.players || {}); st.innerHTML = `Сейчас играют: <b>${esc(names.join(", ") || room.hostName)}</b>. Хост — ${esc(room.hostName)}.`; }
